@@ -25,7 +25,14 @@ jobs:
       - run: npm run build
       - run: php artisan test
       - run: vendor/bin/pint --test
-      - run: npx playwright install --with-deps chromium
+      - name: Prepare browser for Playwright
+        run: |
+          if browser=$(command -v google-chrome || command -v chromium); then
+            "$browser" --version
+            echo "CHROMIUM_PATH=$browser" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
       - run: npm run test:browser
       - run: composer audit --locked
       - run: npm audit --audit-level=high

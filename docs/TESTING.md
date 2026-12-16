@@ -16,7 +16,9 @@ composer audit --locked
 npm audit --audit-level=high
 ```
 
-Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser` dan lewati pemasangan Chromium. Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
+Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser` dan lewati pemasangan Chromium. GitHub Actions memakai Chrome atau Chromium yang sudah terpasang di mesin pengujian dan mencatat versinya. Jika keduanya tidak tersedia, Playwright memasang Chromium Headless Shell.
+
+Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
 
 Untuk setiap ukuran layar, kasir mencatat penjualan dan pemilik membuka kembali struk yang sama dalam sesi peramban terpisah. Skrip memeriksa cache PWA di akhir setiap sesi. Pemisahan ini mencegah respons gambar yang terlambat mengirim kuki sesi sebelumnya saat tes berikutnya sudah dimulai.
 
