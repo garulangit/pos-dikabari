@@ -1,5 +1,13 @@
 # Catatan perubahan
 
+## Belum dirilis
+
+### Dokumentasi
+
+- [README](README.md) kini mengarahkan instalasi ke repositori privat `garulangit/pos-dikabari` dan menyediakan jalur baca sesuai peran.
+- [Panduan pengguna](docs/PANDUAN-PENGGUNA.md) dan [galeri 13 layar](docs/GALERI.md) mengikuti pesanan contoh Rp25.000 hingga rekonsiliasi sif.
+- [Panduan agen](AGENTS.md) dan [panduan pengembangan](docs/PENGEMBANGAN.md) memetakan modul, aturan bisnis, diagnosis masalah dan tes yang relevan.
+
 ## 1.0.0 · Kandidat staging
 
 - Halaman publik Bahasa Indonesia dengan pratinjau aplikasi, harga dan masa uji coba yang dapat diatur.
