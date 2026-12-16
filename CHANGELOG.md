@@ -2,6 +2,10 @@
 
 ## Belum dirilis
 
+### Keamanan
+
+- Memperbarui enam paket Symfony dari 8.2.1 ke 8.2.2 untuk menutup masalah keamanan pada penanganan permintaan HTTP, rute, galat, email, dan MIME. Jalankan `composer install` setelah menarik pembaruan agar paket lokal mengikuti `composer.lock`.
+
 ### Pengujian
 
 - Tes peramban memakai satu direktori sementara untuk data demo dan server PHP, memeriksa pemuatan foto produk, serta melaporkan langkah yang gagal di GitHub Actions.
