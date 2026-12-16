@@ -1,0 +1,39 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, pdo_sqlite, sqlite3, mbstring, xml
+          coverage: none
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: cp .env.example .env
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: php artisan key:generate
+      - run: npm ci
+      - run: npm run build
+      - run: php artisan test
+      - run: vendor/bin/pint --test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: composer audit --locked
+      - run: npm audit --audit-level=high
+      - name: Validate deployment configuration
+        run: |
+          sed -e 's/^APP_ENV=.*/APP_ENV=staging/' -e 's/^APP_URL=.*/APP_URL=https:\/\/staging.dikabari.my.id/' .env > .env.staging
+          echo 'SITE_ADDRESSES=staging.dikabari.my.id' >> .env.staging
+          scripts/compose staging config --quiet
+          docker run --rm -e SITE_ADDRESSES=staging.dikabari.my.id -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+      - run: docker build -t dikabari:ci .
+      - run: scripts/verify-image.sh dikabari:ci

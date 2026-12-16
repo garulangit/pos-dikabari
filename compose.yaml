@@ -1,0 +1,64 @@
+services:
+  app:
+    build: .
+    image: dikabari-${POS_ENV:?Gunakan scripts/compose}:${RELEASE:-local}
+    restart: unless-stopped
+    stop_grace_period: 45s
+    env_file: ${POS_ENV_FILE:?Gunakan scripts/compose}
+    environment:
+      APP_ENV: ${POS_ENV}
+      APP_KEY: ${APP_KEY:?Isi APP_KEY}
+      APP_URL: ${APP_URL:?Isi APP_URL}
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      # Never send password reset URLs to container logs.
+      MAIL_MAILER: smtp
+      DB_CONNECTION: sqlite
+      DB_URL: ""
+      DB_FOREIGN_KEYS: "true"
+      DB_DATABASE: /var/www/data/pos.sqlite
+      FILESYSTEM_DISK: local
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_ENCRYPT: "true"
+      SESSION_HTTP_ONLY: "true"
+      SESSION_DOMAIN: "null"
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - database:/var/www/data
+      - uploads:/var/www/html/storage/app/private
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESSES: ${SITE_ADDRESSES:?Isi SITE_ADDRESSES}
+      # Route only the private Compose upstream directly, preserving host proxy rules.
+      NO_PROXY: "${NO_PROXY:-127.0.0.1,localhost},app"
+      no_proxy: "${no_proxy:-127.0.0.1,localhost},app"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  database:
+    name: dikabari-${POS_ENV}_database_${VOLUME_SET:-v1}
+  uploads:
+    name: dikabari-${POS_ENV}_uploads_${VOLUME_SET:-v1}
+  certificates:
+  caddy_config:

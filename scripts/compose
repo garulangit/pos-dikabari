@@ -1,0 +1,13 @@
+#!/bin/sh
+# Separate env files, projects, networks, images and volumes on each host.
+set -eu
+cd "$(dirname "$0")/.."
+case ${1:-} in
+    staging|production) export POS_ENV=$1 ;;
+    *) echo "Usage: scripts/compose staging|production COMMAND..." >&2; exit 2 ;;
+esac
+shift
+export POS_ENV_FILE=".env.$POS_ENV"
+unset APP_KEY APP_URL SITE_ADDRESSES COMPOSE_FILE
+grep -qx "APP_ENV=$POS_ENV" "$POS_ENV_FILE" || { echo "Periksa APP_ENV di $POS_ENV_FILE." >&2; exit 2; }
+exec docker compose --project-name "dikabari-$POS_ENV" --env-file "$POS_ENV_FILE" "$@"
