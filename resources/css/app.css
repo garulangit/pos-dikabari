@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans/index.css";
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+@theme {
+    --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+    --color-emerald-600: #058461;
+    --color-emerald-700: #006f52;
+    --color-emerald-800: #07583f;
+    --color-emerald-950: #06362e;
+}
+@layer base {
+    [x-cloak] { display:none !important }
+    html { @apply antialiased text-slate-900; scroll-padding-top: 6rem }
+    body { @apply bg-slate-50 text-sm; }
+    button, summary, select, [role="button"] { cursor: pointer }
+    * { @apply border-slate-200; }
+    :focus-visible { @apply outline-2 outline-offset-2 outline-emerald-600; }
+    :disabled { @apply cursor-not-allowed opacity-60; }
+    input[type=checkbox],input[type=radio] { @apply accent-emerald-700 size-4; }
+    button,a,summary { -webkit-tap-highlight-color: transparent; }
+    h1,h2,h3 { letter-spacing: -0.025em; }
+}
+@layer components {
+    .card { @apply rounded-2xl bg-white border border-slate-200/90 shadow-[0_2px_5px_#0f172a04]; }
+    .btn,.btn-secondary,.btn-danger { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors; }
+    .btn { @apply bg-emerald-700 text-white hover:bg-emerald-800; }
+    .btn-secondary { @apply border bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300; }
+    .btn-danger { @apply bg-rose-700 text-white hover:bg-rose-800; }
+    .input { @apply block w-full min-w-0 min-h-11 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:ring-3 focus:ring-emerald-100 outline-none sm:text-sm; }
+    .label { @apply mb-1.5 block text-sm font-semibold text-slate-700; }
+    .badge { @apply inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-bold px-2.5 py-1; }
+    .table { @apply w-full whitespace-nowrap text-left text-sm; }
+    .table th { @apply bg-slate-50 font-semibold text-slate-600 text-xs; }
+    .table th,.table td { @apply border-b px-4 py-3.5; }
+    .table tbody tr:last-child td { @apply border-0; }
+    .table tbody tr { @apply hover:bg-slate-50/60; }
+}
+@layer base { @media print { .no-print {display:none !important;} body {background:white;} } }

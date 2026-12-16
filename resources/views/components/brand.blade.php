@@ -1,0 +1,1 @@
+<span class="inline-flex items-center gap-2 whitespace-nowrap text-lg font-[850] tracking-[-.055em] text-emerald-950"><img src="/favicon.svg" alt="" width="34" height="34">DIKABARI<span class="-ml-1 text-emerald-700">POS</span></span>
