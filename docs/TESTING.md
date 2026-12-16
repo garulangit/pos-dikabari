@@ -18,6 +18,8 @@ npm audit --audit-level=high
 
 Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser` dan lewati pemasangan Chromium. Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
 
+Jika tes gagal dengan HTTP 404 saat memuat foto, periksa apakah proses Artisan dan server PHP memakai `LARAVEL_STORAGE_PATH` yang sama. Skrip tes mengatur `variables_order=EGPCS` khusus untuk kedua proses agar Laravel menemukan direktori sementara lewat `$_ENV`. Pengaturan ini tidak mengubah `php.ini` sistem. Foto demo tetap privat dan tidak memerlukan `storage:link`.
+
 | Pengujian | Hal yang dibuktikan |
 | --- | --- |
 | AccountTest | Pendaftaran, pembatasan login, pemisahan host, sesi, pemulihan, pengaturan, logo privat, akun kasir, penangguhan dan langganan. |
@@ -26,7 +28,7 @@ Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run 
 | ConcurrencyTest | Dua proses PHP dengan dua koneksi yang menunggu kunci penulisan di database WAL yang sama. Uji permintaan identik dan perebutan satu stok terakhir. |
 | ReportTest | Omzet, laba kotor, pembulatan, rentang hari, pengembalian lintas periode, isolasi CSV dan pencegahan formula. |
 | IntegrityTest dan PublicTest | Kunci asing lintas usaha, pembatasan seeder, header privasi, harga publik, domain dan pemeriksaan kesehatan database. |
-| tests/browser.mjs | Chromium pada lebar 390, 768 dan 1.366 piksel. Alur penjualan dengan varian, topping, catatan dan diskon, konfirmasi pembayaran, simulasi kehilangan koneksi, tampilan cetak, koreksi, pembuatan produk, Livewire dan batas cache PWA. |
+| tests/browser.mjs | Chromium pada lebar 390, 768 dan 1.366 piksel. Pemuatan foto produk privat, penjualan dengan varian, topping, catatan dan diskon, konfirmasi pembayaran, simulasi kehilangan koneksi, tampilan cetak, koreksi, pembuatan produk, Livewire dan batas cache PWA. |
 
 ## Kontainer
 

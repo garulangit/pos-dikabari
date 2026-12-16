@@ -2,6 +2,10 @@
 
 ## Belum dirilis
 
+### Pengujian
+
+- Tes peramban memakai satu direktori sementara untuk data demo dan server PHP, memeriksa pemuatan foto produk, serta melaporkan langkah yang gagal di GitHub Actions.
+
 ### Dokumentasi
 
 - [README](README.md) kini mengarahkan instalasi ke repositori privat `garulangit/pos-dikabari` dan menyediakan jalur baca sesuai peran.

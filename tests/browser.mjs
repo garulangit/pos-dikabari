@@ -23,7 +23,10 @@ const env = {
     CACHE_STORE: 'file', MAIL_MAILER: 'array', SESSION_DRIVER: 'file', SESSION_SECURE_COOKIE: 'false',
     SESSION_DOMAIN: '', SESSION_COOKIE: 'browser-test', LOG_CHANNEL: 'single',
 }
-const artisan = (...args) => execFileSync('php', ['artisan', ...args], {env, encoding:'utf8'})
+// Laravel reads LARAVEL_STORAGE_PATH from $_ENV or $_SERVER. The PHP web
+// server can omit both when variables_order=GPCS, unlike the Artisan CLI.
+const phpOptions = ['-d', 'variables_order=EGPCS']
+const artisan = (...args) => execFileSync('php', [...phpOptions, 'artisan', ...args], {env, encoding:'utf8'})
 const issues = []
 let browser, server, page
 let action = 'Menyiapkan database sementara'
@@ -37,7 +40,9 @@ try {
     artisan('migrate', '--no-interaction')
     const password = artisan('db:seed', '--no-interaction').match(/demo lokal: (\w+)/)?.[1]
     assert.ok(password, 'Demo seeding failed')
-    server = spawn('php',['-S','127.0.0.1:'+port,'../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],{cwd:'public',env,stdio:'ignore'})
+    server = spawn('php', [...phpOptions, '-S', '127.0.0.1:' + port,
+        '../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php'],
+        {cwd: 'public', env, stdio: 'ignore'})
     action = 'Memulai Chromium'
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined})
     page = await browser.newPage({ baseURL, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
@@ -72,8 +77,13 @@ try {
         for(const path of ['/','/privasi','/ketentuan','/register']) await visit(path)
         await login('cashier')
         await visit('/pos')
+        action = 'Memuat foto produk dari penyimpanan privat'
+        const coffee = page.locator('button.card').filter({hasText:'Es Kopi Susu'})
+        const photo = coffee.locator('img')
+        await photo.scrollIntoViewIfNeeded()
+        await photo.evaluate(image => image.decode())
         action = 'Memilih menu dan topping'
-        await page.locator('button.card').filter({hasText:'Es Kopi Susu'}).click()
+        await coffee.click()
         const modal = page.locator('dialog[open]')
         await modal.getByText('Besar', {exact:false}).click()
         await modal.getByText('Boba', {exact:false}).click()
