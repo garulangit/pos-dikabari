@@ -18,6 +18,8 @@ npm audit --audit-level=high
 
 Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser` dan lewati pemasangan Chromium. Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
 
+Untuk setiap ukuran layar, kasir mencatat penjualan dan pemilik membuka kembali struk yang sama dalam sesi peramban terpisah. Skrip memeriksa cache PWA di akhir setiap sesi. Pemisahan ini mencegah respons gambar yang terlambat mengirim kuki sesi sebelumnya saat tes berikutnya sudah dimulai.
+
 Jika tes gagal dengan HTTP 404 saat memuat foto, periksa apakah proses Artisan dan server PHP memakai `LARAVEL_STORAGE_PATH` yang sama. Skrip tes mengatur `variables_order=EGPCS` khusus untuk kedua proses agar Laravel menemukan direktori sementara lewat `$_ENV`. Pengaturan ini tidak mengubah `php.ini` sistem. Foto demo tetap privat dan tidak memerlukan `storage:link`.
 
 | Pengujian | Hal yang dibuktikan |

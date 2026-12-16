@@ -45,16 +45,31 @@ try {
         {cwd: 'public', env, stdio: 'ignore'})
     action = 'Memulai Chromium'
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH || undefined})
-    page = await browser.newPage({ baseURL, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
-    page.setDefaultTimeout(15000)
-    page.on('pageerror', e => issues.push(e.message))
-    page.on('console', m => { if(m.type() === 'error') issues.push(m.text().slice(0,150)) })
-    page.on('response', response => {
-        if (response.status() < 400) return
-        const failure = response.status() + ' ' + response.request().resourceType()
-        httpFailures.push(failure)
-        issues.push(failure + ' ' + new URL(response.url()).pathname)
-    })
+    // In-flight product photos can set a previous session cookie after
+    // clearCookies(). Give each role and viewport a separate cookie jar.
+    const startSession = async (width, height) => {
+        page = await browser.newPage({ baseURL, viewport: {width, height}, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
+        page.setDefaultTimeout(15000)
+        page.on('pageerror', e => issues.push(e.message))
+        page.on('console', m => { if(m.type() === 'error') issues.push(m.text().slice(0,150)) })
+        page.on('response', response => {
+            if (response.status() < 400) return
+            const failure = response.status() + ' ' + response.request().resourceType()
+            httpFailures.push(failure)
+            issues.push(failure + ' ' + new URL(response.url()).pathname)
+        })
+    }
+    const finishSession = async () => {
+        action = 'Memeriksa cache PWA dan galat peramban'
+        const cachePaths = await page.evaluate(async()=> {
+            await navigator.serviceWorker.ready
+            const keys = await caches.keys()
+            return (await Promise.all(keys.map(async k => (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname)))).flat()
+        })
+        assert.ok(cachePaths.length && cachePaths.every(p=>p.startsWith('/build/assets/')), 'Unexpected PWA cache')
+        assert.deepEqual(issues,[])
+        await page.context().close()
+    }
     const button = name => page.getByRole('button', {name})
     const visit = async path => {
         action = 'Membuka ' + path
@@ -66,6 +81,7 @@ try {
     }
     const login = async role => {
         await visit('/login')
+        assert.equal(new URL(page.url()).pathname, '/login', 'Expected a signed-out session')
         action = 'Masuk sebagai ' + role
         await page.fill('[name=email]',role+'@example.test')
         await page.fill('[name=password]',password)
@@ -73,7 +89,7 @@ try {
         await page.waitForURL('**/'+({owner:'dashboard',cashier:'pos',superadmin:'admin'})[role])
     }
     for (const [width,height] of [[390,844],[768,1024],[1366,900]]) {
-        await page.setViewportSize({width,height})
+        await startSession(width, height)
         for(const path of ['/','/privasi','/ketentuan','/register']) await visit(path)
         await login('cashier')
         await visit('/pos')
@@ -118,7 +134,8 @@ try {
         assert.ok(await page.locator('#receipt').isVisible())
         assert.ok(!(await page.locator('#sidebar').isVisible()))
         await page.emulateMedia({media:'screen'})
-        await page.context().clearCookies()
+        await finishSession()
+        await startSession(width, height)
         await login('owner')
         await visit("/settings?tab=plan")
         action = 'Menghitung biaya perpanjangan lewat Livewire'
@@ -143,17 +160,9 @@ try {
             await page.waitForURL('**/products')
             await page.getByText('Teh Uji',{exact:true}).first().waitFor()
         }
-        await page.context().clearCookies()
+        await finishSession()
         console.log('Checkout, receipt, refund and layouts OK at '+width+'px')
     }
-    action = 'Memeriksa cache PWA dan galat peramban'
-    const cachePaths = await page.evaluate(async()=> {
-        await navigator.serviceWorker.ready
-        const keys = await caches.keys()
-        return (await Promise.all(keys.map(async k => (await (await caches.open(k)).keys()).map(r => new URL(r.url).pathname)))).flat()
-    })
-    assert.ok(cachePaths.length && cachePaths.every(p=>p.startsWith('/build/assets/')), 'Unexpected PWA cache')
-    assert.deepEqual(issues,[])
     console.log('Static-only PWA cache and no browser errors')
 } catch(error) {
     // Report the failed step through the Checks API even when the log archive
