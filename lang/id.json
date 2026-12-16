@@ -1,0 +1,15 @@
+{
+    "Pagination Navigation": "Navigasi halaman",
+    "Go to page :page": "Buka halaman :page",
+    "Showing": "Menampilkan",
+    "to": "sampai",
+    "of": "dari",
+    "results": "hasil",
+    "The given data was invalid.": "Periksa kembali data yang Anda masukkan.",
+    "(and :count more error)": "(dan :count kesalahan lain)",
+    "(and :count more errors)": "(dan :count kesalahan lain)",
+    "Unauthenticated.": "Silakan masuk kembali.",
+    "This action is unauthorized.": "Anda tidak memiliki izin untuk tindakan ini.",
+    "Too Many Attempts.": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+    "Server Error": "Layanan sedang bermasalah."
+}

@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+final class MerchantImage
+{
+    /** Input must pass the controller's dimensions, size and MIME rules before decoding. */
+    public static function store(UploadedFile $file, int $merchantId, bool $logo = false): string
+    {
+        $field = $logo ? 'logo' : 'image';
+        // Drop all source metadata and any bytes appended to a valid image.
+        $source = @imagecreatefromstring($file->get());
+        if (! $source) {
+            throw ValidationException::withMessages([$field => 'Gambar rusak atau tidak dapat dibaca.']);
+        }
+        $scale = min(1, 800 / max(imagesx($source), imagesy($source)));
+        $width = max(1, (int) round(imagesx($source) * $scale));
+        $height = max(1, (int) round(imagesy($source) * $scale));
+        $thumb = imagecreatetruecolor($width, $height);
+        imagefill($thumb, 0, 0, imagecolorallocate($thumb, 255, 255, 255));
+        imagecopyresampled($thumb, $source, 0, 0, 0, 0, $width, $height, imagesx($source), imagesy($source));
+
+        ob_start();
+        $ok = imagejpeg($thumb, null, 85);
+        $bytes = ob_get_clean();
+        $path = ($logo ? 'logos' : 'products')."/{$merchantId}/".Str::uuid().'.jpg';
+        if (! $ok || ! $bytes || ! Storage::disk('local')->put($path, $bytes)) {
+            throw ValidationException::withMessages([$field => 'Gambar gagal disimpan. Coba lagi.']);
+        }
+
+        return $path;
+    }
+}
