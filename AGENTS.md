@@ -5,7 +5,7 @@ Gunakan panduan ini untuk manusia dan agen apa pun yang bekerja di repositori in
 ## Mulai dari kondisi aktual
 
 1. Di akar proyek jalankan `git status --short --branch` dan `git log -1 --oneline`. Periksa perubahan lokal dan instruksi tugas. Pertahankan pekerjaan orang lain, gunakan checkout cloud yang sudah terisolasi, dan jangan buat worktree kecuali diminta. Pastikan cabang tujuan benar sebelum menulis atau mengirim perubahan.
-2. Baca [konteks](docs/PROJECT_CONTEXT.md) dan [batas akses](docs/SECURITY.md). Ikuti [instalasi awal](README.md#instalasi-lokal) atau [panduan checkout yang sudah siap](docs/PENGEMBANGAN.md). Gunakan PHP 8.4 64-bit, Composer 2, Node.js 24 dan SQLite lokal. Pakai lockfile yang ada.
+2. Baca [konteks](docs/PROJECT_CONTEXT.md) dan [batas akses](docs/SECURITY.md). Ikuti [instalasi awal](README.md#instalasi-lokal) atau [panduan checkout yang sudah siap](docs/PENGEMBANGAN.md). Gunakan PHP 8.6.1 64-bit, Composer 2, Node.js 24 dan SQLite lokal. Pakai lockfile yang ada.
 3. Telusuri [rute web](routes/web.php) → middleware → pengendali → layanan dan model → tampilan → [tes](tests/Feature). Jalankan `php artisan route:list --except-vendor -v`. Kode pada revisi yang dikerjakan, migrasi berurutan, tes yang dijalankan dan konfigurasi efektif menentukan perilaku. Bila dokumentasi berbeda, periksa sebabnya dan catat bagian yang belum terverifikasi.
 4. Jangan mengubah fitur yang sudah berjalan tanpa alasan yang jelas. Batasi perubahan pada tujuan tugas. Untuk bug, reproduksi dengan tes sebelum memperbaiki. Untuk tugas dokumentasi, jangan menyelaraskan aplikasi atau skema dengan tulisan yang usang.
 

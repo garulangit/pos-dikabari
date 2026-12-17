@@ -6,6 +6,7 @@ Gunakan [instalasi lokal](../README.md) dengan dependensi pengembangan, kunci kh
 
 ```sh
 composer validate --strict
+composer check-platform-reqs
 php artisan config:clear
 npm run build
 php artisan test
@@ -52,9 +53,9 @@ docker build -t dikabari:uji .
 scripts/verify-image.sh dikabari:uji
 ```
 
-[Skrip verifikasi](../scripts/verify-image.sh) memakai kontainer sementara tanpa jaringan eksternal, port publik atau volume kerja. Skrip memeriksa pengguna non-root, izin berkas, aset, migrasi, WAL, HTTP, pencadangan dan pemulihan contoh unggahan. Penolakan cadangan saat aplikasi aktif serta penolakan impor ke volume terisi memang diuji. Periksa kode keluar akhir.
+[Skrip verifikasi](../scripts/verify-image.sh) memakai kontainer sementara tanpa jaringan eksternal, port publik atau volume kerja. Skrip memeriksa PHP 8.6 dengan patch minimal 8.6.1, ekstensi mbstring, pengguna non-root, izin berkas, aset, migrasi, WAL, HTTP, pencadangan dan pemulihan contoh unggahan. Penolakan cadangan saat aplikasi aktif serta penolakan impor ke volume terisi memang diuji. Periksa kode keluar akhir.
 
-[GitHub Actions](../.github/workflows/ci.yml) menjalankan satu job Ubuntu pada push dan pull request, dengan PHP 8.4, Node.js 24 dan batas 15 menit. Job memasang dependensi terkunci, membuat build, menjalankan PHPUnit, Pint, kedua skrip peramban dan audit, memvalidasi Compose staging dan Caddyfile, lalu membangun dan memeriksa image. Runner memilih Chrome, Chromium atau Headless Shell. CI tidak menerbitkan image atau melakukan deployment. Pemeriksaan tautan Markdown dan `composer validate --strict` merupakan pemeriksaan tambahan di luar workflow ini.
+[GitHub Actions](../.github/workflows/ci.yml) menjalankan satu job Ubuntu pada push dan pull request, dengan PHP seri 8.6, Node.js 24 dan batas 15 menit. Runner menerima pembaruan patch mulai 8.6.1. Job memeriksa versi PHP dan validitas lockfile, memasang dependensi terkunci, memeriksa persyaratan platform, membuat build, menjalankan PHPUnit, Pint, kedua skrip peramban dan audit, memvalidasi Compose staging dan Caddyfile, lalu membangun dan memeriksa image. Runner memilih Chrome, Chromium atau Headless Shell. CI tidak menerbitkan image atau melakukan deployment. Periksa juga tautan Markdown saat mengubah dokumentasi.
 
 ## Diagnosis dan bukti
 

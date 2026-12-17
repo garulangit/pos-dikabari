@@ -16,6 +16,9 @@ run_app() {
 }
 run_app '
     test "$(id -u)" -ne 0
+    php --version >&2
+    php -r "exit(PHP_VERSION_ID >= 80601 && PHP_VERSION_ID < 80700 ? 0 : 1);"
+    php -m | grep -qx mbstring
     test ! -e .env
     test ! -e database/seeders
     test -s public/build/manifest.json

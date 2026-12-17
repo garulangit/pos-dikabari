@@ -4,7 +4,7 @@ Aplikasi kasir web berbahasa Indonesia untuk usaha kuliner, toko, dan bengkel. S
 
 [**Lihat semua layar**](docs/FEATURES.md) · [**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan perubahan**](CHANGELOG.md)
 
-> **Status cabang `feature/servis`** — Modul servis sudah diimplementasikan dan diuji secara lokal. Pemilik mengaktifkannya per toko. Versi dasar 1.0.0 berstatus kandidat staging. Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
+> **Cabang `upgrade/php-8.6`** menggunakan PHP 8.6.1 dan mencakup modul servis dari `feature/servis`. Pemilik mengaktifkan servis per toko. Versi dasar 1.0.0 berstatus kandidat staging. Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
 
 ## Feature Showcase
 
@@ -68,22 +68,23 @@ Seluruh gambar berasal dari aplikasi lokal dengan data fiktif. [Katalog fitur](d
 
 ## Instalasi lokal
 
-Gunakan PHP 8.4 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, XMLWriter, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
+Gunakan PHP 8.6.1 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, XMLWriter, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
 
 Untuk salinan baru, gunakan akun GitHub yang memiliki akses ke repositori privat ini.
 
 ```sh
-git clone --branch feature/servis https://github.com/garulangit/pos-dikabari.git
+git clone --branch upgrade/php-8.6 https://github.com/garulangit/pos-dikabari.git
 cd pos-dikabari
 ```
 
-Jika sudah berada di checkout cloud yang disiapkan, gunakan direktori yang ada. Aktifkan PHP dan Composer dengan `source /workspace/runtime/env` bila berkas tersebut tersedia.
+Jika sudah berada di checkout cloud yang disiapkan, gunakan direktori yang ada. Aktifkan PHP dan Composer dengan `source /workspace/runtime/env` bila berkas tersebut tersedia. Periksa `php --version` dan `composer --version` agar keduanya memakai PHP yang sama. Docker memakai 8.6.1 dan CI menerima pembaruan patch pada seri 8.6 mulai dari 8.6.1.
 
 Jalankan langkah berikut sekali pada instalasi baru. Pertahankan berkas `.env`, kunci aplikasi, dan database yang sudah dipakai.
 
 ```sh
 cp .env.example .env
 composer install --prefer-dist --no-interaction
+composer check-platform-reqs
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
@@ -93,7 +94,11 @@ npm run build
 
 ### Memperbarui instalasi lokal
 
-Jika sudah memakai DIKABARI POS, cadangkan database dan unggahan sebelum migrasi. Setelah mengambil kode cabang `feature/servis`, jalankan `composer install`, `php artisan migrate`, `npm ci` dan `npm run build`. Migrasi menetapkan jenis `product` untuk produk dan baris penjualan lama. Modul servis awalnya nonaktif untuk semua toko.
+Setelah beralih ke `upgrade/php-8.6`, aktifkan PHP 8.6.1 sebelum menjalankan `composer install` dan `composer check-platform-reqs`. Peningkatan PHP dari `feature/servis` tidak menambahkan migrasi.
+
+Jika versi sebelumnya belum memuat modul servis, cadangkan database dan unggahan. Periksa `php artisan migrate:status` dan jalankan `php artisan migrate` untuk menerapkan migrasi tertunda. Migrasi katalog menetapkan jenis `product` untuk produk dan baris penjualan lama. Modul servis awalnya nonaktif untuk semua toko.
+
+Bangun kembali aset dengan `npm ci` dan `npm run build`, lalu mulai ulang server lokal agar memakai PHP yang baru.
 
 ### Data demo opsional
 

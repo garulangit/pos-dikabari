@@ -6,7 +6,7 @@
 
 [Konfigurasi database](../config/database.php) menggunakan SQLite. Secara lokal, berkas bawaan berada di `database/database.sqlite`. `DB_DATABASE` dapat menunjuk ke jalur absolut lain. [Compose](../compose.yaml) menggunakan `/var/www/data/pos.sqlite` pada volume `database` terpisah per lingkungan dan `VOLUME_SET`.
 
-- Pertahankan foreign key aktif, mode jurnal WAL, batas tunggu 10.000 ms dan transaksi `IMMEDIATE`. Laravel pada PHP 8.4 menjalankan `BEGIN IMMEDIATE` untuk transaksi SQLite. Transaksi penulisan berikutnya harus menunggu meski transaksi pertama masih membaca.
+- Pertahankan foreign key aktif, mode jurnal WAL, batas tunggu 10.000 ms dan transaksi `IMMEDIATE`. Dengan konfigurasi ini Laravel menjalankan `BEGIN IMMEDIATE TRANSACTION` untuk memulai transaksi SQLite. Transaksi penulisan berikutnya harus menunggu meski transaksi pertama masih membaca.
 - Gunakan disk lokal dengan satu instance aplikasi. Jaga transaksi singkat dan hindari akses jaringan di dalam transaksi. `lockForUpdate()` di kode tidak memberi SQLite penguncian per baris.
 - Konfigurasi koneksi lain tersedia dalam kerangka Laravel. Portabilitas skema dan perilaku transaksi ke PostgreSQL atau MySQL belum diverifikasi. Uji ulang indeks parsial, kunci asing gabungan, pencarian, waktu lokal, laporan dan konkurensi sebelum mengganti mesin.
 

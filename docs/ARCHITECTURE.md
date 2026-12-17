@@ -6,7 +6,7 @@ DIKABARI POS adalah satu aplikasi Laravel 13 untuk banyak usaha. Setiap toko men
 
 ## Alur permintaan
 
-1. Pada [Docker Compose](../compose.yaml), [Caddy](../Caddyfile) menerima HTTPS dan meneruskan permintaan ke Apache di jaringan internal. Di lingkungan lokal, pengembang bisa menjalankan Laravel langsung. [Composer](../composer.json) menetapkan PHP 8.4 atau lebih baru dalam seri 8, GD, PDO SQLite dan XMLWriter.
+1. Pada [Docker Compose](../compose.yaml), [Caddy](../Caddyfile) menerima HTTPS dan meneruskan permintaan ke Apache di jaringan internal. Di lingkungan lokal, pengembang bisa menjalankan Laravel langsung. [Composer](../composer.json) mensyaratkan PHP `^8.6.1` (mulai 8.6.1 hingga sebelum 9.0), GD, PDO SQLite dan XMLWriter.
 2. [Bootstrap](../bootstrap/app.php) memuat [rute web](../routes/web.php). `WebPolicy` membatasi host. Rute privat menggunakan sesi, lalu `Access` membatasi peran dan status usaha. `RepairsEnabled` membatasi operasi tiket. Portal pelanggan memvalidasi toko sendiri. Lihat [batas akses](SECURITY.md#batas-akses).
 3. [Controller](../app/Http/Controllers) memvalidasi input dan membatasi kueri. [Model Eloquent](../app/Models) mewakili data. [Layanan](../app/Services) menangani alur lintas tabel. `DB::transaction` menyatukan perubahan bisnis dan audit. [Blade](../resources/views) merender HTML.
 4. [Vite](../vite.config.js) membangun CSS Tailwind dan [JavaScript](../resources/js/app.js). Livewire 4 memasok Alpine serta menghitung estimasi langganan. Peramban mengelola keranjang dan formulir penawaran. Server menghitung kembali nilai akhirnya. Konfigurasi bawaan menggunakan antrean sinkron, cache dan sesi berbasis berkas.

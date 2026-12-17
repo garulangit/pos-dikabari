@@ -9,12 +9,19 @@ Buka terminal di akar repositori. Khusus mesin cloud yang menyediakan berkas akt
 ```sh
 git status --short --branch
 php --version
+composer --version
 node --version
+```
+
+Gunakan PHP 8.6.1 64-bit, Composer 2 dan Node.js 24. Pastikan PHP CLI dan Composer menggunakan versi PHP yang sama. Bandingkan versi dan ekstensi dengan [konfigurasi CI](../.github/workflows/ci.yml). Pertahankan `.env` serta `APP_KEY` yang sudah ada. Jika dependensi berubah, gunakan `composer install` untuk `composer.lock` dan `npm ci` untuk `package-lock.json`. Pastikan konfigurasi menunjuk database lokal sebelum memeriksa status migrasi.
+
+```sh
+composer check-platform-reqs
 php artisan --version
 php artisan migrate:status
 ```
 
-Gunakan PHP 8.4 64-bit, Composer 2 dan Node.js 24. Bandingkan versi dan ekstensi dengan [konfigurasi CI](../.github/workflows/ci.yml). Pertahankan `.env` serta `APP_KEY` yang sudah ada. Jika dependensi berubah, gunakan `composer install` untuk `composer.lock` dan `npm ci` untuk `package-lock.json`. Pastikan konfigurasi menunjuk database lokal. Bila ada migrasi tertunda, periksa isinya, cadangkan data yang perlu dipertahankan, lalu jalankan `php artisan migrate`.
+Bila ada migrasi tertunda, periksa isinya, cadangkan data yang perlu dipertahankan, lalu jalankan `php artisan migrate`.
 
 ```sh
 npm run build
