@@ -1,63 +1,64 @@
 # Pengujian DIKABARI POS
 
-## Menjalankan dari checkout bersih
+Gunakan [instalasi lokal](../README.md) dengan dependensi pengembangan, kunci khusus lokal dan server Vite dihentikan. Jalankan perintah dari akar repositori. Gunakan shell bersih tanpa variabel database, URL atau cache dari lingkungan lain. Jangan mengarahkan tes ke database kerja.
 
-Ikuti petunjuk lokal di README sampai build aset. Pengujian tidak memerlukan data demo di database kerja. Gunakan konfigurasi lokal dan jangan memakai konfigurasi produksi yang tersimpan di cache.
+## Menjalankan rangkaian tes
 
 ```sh
 composer validate --strict
 php artisan config:clear
+npm run build
 php artisan test
 vendor/bin/pint --test
-npm run build
-npx playwright install --with-deps chromium
+```
+
+[Konfigurasi PHPUnit](../phpunit.xml) memilih suite Feature, SQLite `:memory:`, serta sesi, email dan cache dalam memori. [Kelas dasar](../tests/TestCase.php) menonaktifkan Vite. Tes konkurensi membuat berkas SQLite WAL terpisah dan menjalankan dua proses PHP. Tes PHP tidak membutuhkan seeder pada database kerja. Untuk mengulang satu kelas, gunakan misalnya `php artisan test --filter=RepairPaymentsTest`.
+
+Jika Chromium sudah tersedia, gunakan `export CHROMIUM_PATH=/usr/bin/chromium` dengan lokasi biner yang benar. Alternatifnya, tanpa variabel itu, pasang peramban dengan `npx playwright install --with-deps --only-shell chromium`. Pemasangan dependensi sistem di Linux dapat memerlukan akses administrator.
+
+```sh
 npm run test:browser
 npm run test:repairs
 composer audit --locked
 npm audit --audit-level=high
 ```
 
-Jika tersedia Chromium sistem, jalankan `export CHROMIUM_PATH=/usr/bin/chromium` sebelum kedua uji peramban dan lewati pemasangan Chromium. GitHub Actions memakai Chrome atau Chromium yang sudah terpasang di mesin pengujian dan mencatat versinya. Jika keduanya tidak tersedia, Playwright memasang Chromium Headless Shell.
+Kedua [skrip npm](../package.json) menjalankan aplikasi pada port loopback sementara, memakai SQLite, kunci, cache dan penyimpanan terpisah, lalu menutup server dan membersihkan data. Keduanya memerlukan build Vite. Skrip pertama mengisi data contoh lokal. Skrip servis mendaftarkan usaha baru dari UI.
 
-Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
+## Cakupan dan pemilihan tes
 
-Untuk setiap ukuran layar, kasir mencatat penjualan dan pemilik membuka kembali struk yang sama dalam sesi peramban terpisah. Skrip memeriksa cache PWA di akhir setiap sesi. Pemisahan ini mencegah respons gambar yang terlambat mengirim kuki sesi sebelumnya saat tes berikutnya sudah dimulai.
+Semua kelas berikut berada di [tests/Feature](../tests/Feature). Untuk perubahan akses, uji pengguna yang berhak, peran yang salah, toko berbeda serta langganan tidak aktif. Untuk transaksi, uji pengiriman ulang, kegagalan di tengah operasi dan saldo akhir.
 
-Jika tes gagal dengan HTTP 404 saat memuat foto, periksa apakah proses Artisan dan server PHP memakai `LARAVEL_STORAGE_PATH` yang sama. Skrip tes mengatur `variables_order=EGPCS` khusus untuk kedua proses agar Laravel menemukan direktori sementara lewat `$_ENV`. Pengaturan ini tidak mengubah `php.ini` sistem. Foto demo tetap privat dan tidak memerlukan `storage:link`.
+| Area | Kelas PHPUnit | Hal yang diperiksa |
+| --- | --- | --- |
+| Akun dan platform | `AccountTest`, `PublicTest` | Pendaftaran, login, pembatasan percobaan, sesi, reset, logo, kasir, pemisahan host, harga, langganan, halaman publik dan kesehatan database. |
+| Isolasi | `IntegrityTest` | Kunci asing lintas usaha, seeder lokal dan header keamanan. |
+| Katalog dan stok | `CatalogTest`, `ServiceCatalogTest` | Opsi, gambar privat, pengarsipan, stok usang, jasa dengan harga yang dapat disesuaikan dan suku cadang. |
+| Penjualan dan sif | `SalesTest`, `ConcurrencyTest` | Harga server, pembayaran, diskon, QRIS manual, struk historis, koreksi, stok dan saldo sif. Dua [proses PHP](../tests/checkout-worker.php) menguji pengulangan transaksi dan perebutan unit terakhir. |
+| Laporan | `ReportTest` | Periode WIB, pembulatan, laba kotor, koreksi berdasarkan tanggal penjualan, isolasi dan pencegahan formula CSV. |
+| Toko servis | `RepairSettingsTest`, `RepairIntakeTest` | Aktivasi, slug, teknisi, isian khusus, penerimaan berulang, riwayat pelanggan, foto dan batas antartoko. |
+| Progres dan pelanggan | `RepairWorkflowTest`, `TrackingTest` | Transisi, revisi penawaran, garansi, visibilitas data, pembatasan pencarian, pemisahan tautan, kedaluwarsa dan keputusan sekali pakai. |
+| Keuangan servis | `RepairPaymentsTest` | Uang muka lintas sif, kombinasi metode, nilai lunas, stok, pengembalian dan kegagalan atomik. |
 
-| Pengujian | Hal yang dibuktikan |
-| --- | --- |
-| ServiceCatalogTest dan RepairSettingsTest | Jenis item, perubahan harga jasa dan penyesuaian modul per toko. |
-| RepairIntakeTest dan TrackingTest | Penerimaan berulang, foto privat, batas akses, pelacakan, keputusan dan kedaluwarsa tautan. |
-| RepairWorkflowTest dan RepairPaymentsTest | Revisi, transisi, garansi, uang muka lintas sif, metode pembayaran gabungan, stok dan koreksi. |
-| tests/repair-browser.mjs | Pendaftaran toko, persiapan katalog, tiket dengan foto, nota QR, cek status lewat ponsel, persetujuan biaya, pelunasan dan serah terima dalam dua sesi Chromium. |
-| AccountTest | Pendaftaran, pembatasan login, pemisahan host, sesi, pemulihan, pengaturan, logo privat, akun kasir, penangguhan dan langganan. |
-| CatalogTest | Produk, validasi opsi, keunikan per usaha, arsip, pemeriksaan gambar, stok dan konflik perubahan. |
-| SalesTest | Nilai penjualan, diskon, kembalian, QRIS manual, harga historis, pengulangan, pembatalan, dana kembali, pergerakan stok, sif, struk dan batas peran. |
-| ConcurrencyTest | Dua proses PHP dengan dua koneksi yang menunggu kunci penulisan di database WAL yang sama. Uji permintaan identik dan perebutan satu stok terakhir. |
-| ReportTest | Omzet, laba kotor, pembulatan, rentang hari, pengembalian lintas periode, isolasi CSV dan pencegahan formula. |
-| IntegrityTest dan PublicTest | Kunci asing lintas usaha, pembatasan seeder, header privasi, harga publik, domain dan pemeriksaan kesehatan database. |
-| tests/browser.mjs | Chromium pada lebar 390, 768 dan 1.366 piksel. Pemuatan foto produk privat, penjualan dengan varian, topping, catatan dan diskon, konfirmasi pembayaran, simulasi kehilangan koneksi, tampilan cetak, koreksi, pembuatan produk, Livewire dan batas cache PWA. |
+- [Playwright kasir](../tests/browser.mjs) menguji lebar 390, 768 dan 1.366 piksel. Kasir memilih varian dan tambahan, memberi diskon, menerima tunai atau QRIS, lalu memeriksa struk dengan emulasi cetak. Pemilik masuk dalam sesi berbeda, menghitung perpanjangan melalui Livewire dan mengembalikan dana. Skrip memeriksa lebar halaman, galat peramban, foto privat dan isi cache PWA. Simulasi luring mengirim peristiwa `offline` dan `online` untuk menguji tombol bayar.
+- [Playwright servis](../tests/repair-browser.mjs) memakai sesi toko dan pelanggan pada lebar 390 dan 1.366 piksel. Skrip memeriksa QR hasil render dengan `jsQR`, membandingkan pencarian manual dengan tautan pelacakan, lalu menguji persetujuan, pembayaran dan serah terima. Untuk tiket Rp350.000, uang muka Rp100.000 menyisakan Rp250.000. Skrip memeriksa garansi, sisa empat suku cadang dan saldo sif Rp400.000 termasuk modal awal Rp50.000.
 
-## Kontainer
+## Kontainer dan CI
+
+Dengan Docker, BuildKit dan OpenSSL, jalankan pada checkout yang hendak diuji.
 
 ```sh
 docker build -t dikabari:uji .
 scripts/verify-image.sh dikabari:uji
 ```
 
-Skrip menjalankan kontainer sementara tanpa menerbitkan port, memeriksa hak akses, migrasi, WAL, respons aplikasi, penolakan cadangan ketika aktif, dan pemulihan ke kontainer kosong. Pesan penolakan saat aplikasi aktif dan saat volume sudah terisi diharapkan. Periksa kode keluar skrip.
+[Skrip verifikasi](../scripts/verify-image.sh) memakai kontainer sementara tanpa jaringan eksternal, port publik atau volume kerja. Skrip memeriksa pengguna non-root, izin berkas, aset, migrasi, WAL, HTTP, pencadangan dan pemulihan contoh unggahan. Penolakan cadangan saat aplikasi aktif serta penolakan impor ke volume terisi memang diuji. Periksa kode keluar akhir.
 
-## Verifikasi modul servis
+[GitHub Actions](../.github/workflows/ci.yml) menjalankan satu job Ubuntu pada push dan pull request, dengan PHP 8.4, Node.js 24 dan batas 15 menit. Job memasang dependensi terkunci, membuat build, menjalankan PHPUnit, Pint, kedua skrip peramban dan audit, memvalidasi Compose staging dan Caddyfile, lalu membangun dan memeriksa image. Runner memilih Chrome, Chromium atau Headless Shell. CI tidak menerbitkan image atau melakukan deployment. Pemeriksaan tautan Markdown dan `composer validate --strict` merupakan pemeriksaan tambahan di luar workflow ini.
 
-Pada branch ini, 71 tes PHP lulus dengan 1.227 asersi. Uji Chromium membaca kembali QR dari piksel nota dan membandingkan hasilnya dengan URL pelacakan. Pada skenario TV, uang muka Rp100.000 dan pelunasan Rp250.000 menghasilkan satu transaksi Rp350.000. Uji penyerahan memeriksa akhir garansi, stok suku cadang dan saldo sif.
+## Diagnosis dan bukti
 
-Pengujian migrasi memakai salinan database lokal yang berisi 180 penjualan. Setelah migrasi, rollback dan migrasi ulang, jumlah penjualan dan total Rp4.032.000 tetap sama. Pemeriksaan integritas dan kunci asing SQLite lulus. Sebelum memakai data nyata, uji cetak dan pemindaian pada perangkat fisik. Uji tautan HTTPS dengan data fiktif di staging, termasuk penggantian penawaran saat tautan lama masih terbuka.
-
-## Bukti pengembangan 1.0.0
-
-- PHP 8.4.27 dan Laravel 13.47.0. Sebanyak 38 tes otomatis lulus dengan 614 asersi. Tidak ada tes gagal atau dilewati. Build Vite dan Pint lulus.
-- Uji Chromium lulus pada tiga lebar di atas. Pemeriksaan tambahan mencakup pendaftaran usaha, pengelolaan kasir, perubahan langganan, pengaturan superadmin serta penutupan sif. Uji cetak memakai emulasi CSS.
-- Build Docker memakai sertifikat CA cloud melalui secret BuildKit sementara untuk mengakses registri. Verifikasi TLS tetap aktif. Skrip pengujian image, validasi Caddy dan Compose, proksi lokal, cadangan dan pemulihan lulus.
-- Audit npm tidak menemukan kerentanan yang dilaporkan. API `composer audit --locked` mengembalikan HTTP 403 di lingkungan cloud. Setelah pembaruan enam komponen Symfony ke 8.2.2, pemeriksaan tambahan atas metadata P2 Packagist mencocokkan 108 paket terkunci terhadap 213 rentang advisori tanpa kecocokan. GitHub Actions menjalankan audit Composer penuh pada setiap push dan pull request.
-- Periksa hasil tiap revisi di [GitHub Actions](https://github.com/garulangit/pos-dikabari/actions). Pengiriman SMTP, pengiriman WhatsApp, printer fisik, instalasi PWA pada perangkat nyata, ACME publik, pemulihan dari penyimpanan eksternal, dan beban VPS belum diverifikasi. Ikuti [daftar uji Muse](STAGING-HANDOFF.md).
+- Foto demo 404 dapat terjadi jika Artisan dan server menggunakan `LARAVEL_STORAGE_PATH` berbeda. Kedua skrip menetapkan `variables_order=EGPCS` agar PHP menerima direktori yang sama. Pertahankan foto privat tanpa `storage:link`.
+- Bila tes gagal, catat revisi, kelas atau langkah, ukuran layar dan status HTTP. Jangan membagikan HTML, kredensial, URL reset, token servis atau log mentah. Bila registri audit tidak terjangkau, catat audit sebagai belum selesai dan periksa hasil untuk SHA yang sama di [Actions](https://github.com/garulangit/pos-dikabari/actions).
+- Bukti lama terikat pada revisinya. [Catatan saat modul servis ditambahkan](https://github.com/garulangit/pos-dikabari/blob/2af8973f4d47e5fdab86a93829e29bd1e60b1c0e/docs/TESTING.md) mencatat 71 tes PHP dengan 1.227 asersi dan latihan migrasi pada salinan data lokal. CI membuat database baru. Ulangi latihan migrasi pada salinan terisolasi sesuai [panduan database](DATABASE.md) sebelum memperbarui instalasi yang berisi transaksi.
+- Pengiriman SMTP dan WhatsApp, gangguan jaringan nyata, printer dan pemindai fisik, instalasi PWA, TLS publik, pemulihan eksternal serta kapasitas mesin memerlukan [pemeriksaan staging](STAGING-HANDOFF.md). Hasilnya belum dibuktikan oleh rangkaian otomatis.

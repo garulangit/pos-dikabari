@@ -2,6 +2,8 @@
 
 ## Belum dirilis
 
+Implementasi berikut tersedia pada cabang `feature/servis`. Status rilis, bagian eksperimental, penghentian fitur dan rencana dipisahkan di [roadmap](docs/ROADMAP.md).
+
 ### Servis dan katalog
 
 - Satu katalog untuk produk, jasa tanpa stok dan suku cadang. Pemilik bisa mengizinkan kasir menyesuaikan harga jasa.
@@ -21,7 +23,9 @@
 ### Dokumentasi
 
 - [README](README.md) kini mengarahkan instalasi ke repositori privat `garulangit/pos-dikabari` dan menyediakan jalur baca sesuai peran.
-- [Panduan pengguna](docs/PANDUAN-PENGGUNA.md) dan [galeri 17 layar](docs/GALERI.md) mengikuti pesanan contoh Rp25.000 hingga rekonsiliasi sif.
+- [Panduan pengguna](docs/PANDUAN-PENGGUNA.md) mengikuti pesanan contoh Rp25.000 hingga rekonsiliasi sif. Galeri awal berisi 13 gambar, kemudian bertambah empat tampilan servis.
+- [Katalog fitur](docs/FEATURES.md) menggantikan galeri tersebut dengan 160 tangkapan layar aktual yang dikelompokkan menurut modul. README menampilkan pilihan layar dalam [Feature Showcase](README.md#feature-showcase).
+- Menambahkan [panduan kontribusi](CONTRIBUTING.md), [konteks proyek](docs/PROJECT_CONTEXT.md), [sistem desain](docs/DESIGN_SYSTEM.md), [referensi database](docs/DATABASE.md) dan [roadmap](docs/ROADMAP.md). Menyelaraskan dokumentasi izin, alur pembayaran, migrasi, pengujian, staging dan pemulihan dengan kode cabang servis.
 - [Panduan agen](AGENTS.md) dan [panduan pengembangan](docs/PENGEMBANGAN.md) memetakan modul, aturan bisnis, diagnosis masalah dan tes yang relevan.
 
 ## 1.0.0 · Kandidat staging

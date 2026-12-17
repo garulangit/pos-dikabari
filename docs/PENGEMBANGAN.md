@@ -1,6 +1,6 @@
 # Mengembangkan DIKABARI POS
 
-Gunakan [README](../README.md) untuk instalasi pertama dari repositori privat [garulangit/pos-dikabari](https://github.com/garulangit/pos-dikabari). Panduan ini membantu Anda menemukan bagian kode yang perlu diubah, menguji perilakunya dan menyelesaikan masalah lokal. Baca juga [aturan untuk agen](../AGENTS.md).
+Gunakan [README](../README.md) untuk instalasi pertama dari repositori privat [garulangit/pos-dikabari](https://github.com/garulangit/pos-dikabari). Panduan ini membantu Anda menemukan bagian kode yang perlu diubah, menguji perilakunya dan menyelesaikan masalah lokal. Baca [panduan kerja](../AGENTS.md) dan [alur kontribusi](../CONTRIBUTING.md) sebelum membuat perubahan.
 
 ## Menjalankan kembali checkout yang sudah siap
 
@@ -14,7 +14,7 @@ php artisan --version
 php artisan migrate:status
 ```
 
-Gunakan PHP 8.4 dan Node.js 24. Pertahankan `.env` serta `APP_KEY` yang sudah ada. Jika dependensi berubah, gunakan `composer install` untuk `composer.lock` dan `npm ci` untuk `package-lock.json`. Pastikan konfigurasi menunjuk database lokal. Bila ada migrasi tertunda, periksa isinya, cadangkan data yang perlu dipertahankan, lalu jalankan `php artisan migrate`.
+Gunakan PHP 8.4 64-bit, Composer 2 dan Node.js 24. Bandingkan versi dan ekstensi dengan [konfigurasi CI](../.github/workflows/ci.yml). Pertahankan `.env` serta `APP_KEY` yang sudah ada. Jika dependensi berubah, gunakan `composer install` untuk `composer.lock` dan `npm ci` untuk `package-lock.json`. Pastikan konfigurasi menunjuk database lokal. Bila ada migrasi tertunda, periksa isinya, cadangkan data yang perlu dipertahankan, lalu jalankan `php artisan migrate`.
 
 ```sh
 npm run build
@@ -41,6 +41,10 @@ Mulailah dari [routes/web.php](../routes/web.php) untuk melihat kelompok rute. G
 | Ubah produk, foto atau stok | [Rute katalog](../routes/catalog.php), [ProductController](../app/Http/Controllers/ProductController.php), [InventoryController](../app/Http/Controllers/InventoryController.php), [MerchantImage](../app/Services/MerchantImage.php) | `CatalogTest`, `SalesTest` |
 | Ubah keranjang, pembayaran, struk atau sif | [Keranjang](../resources/js/pos.js), [rute penjualan](../routes/sales.php), [layanan Sales](../app/Services/Sales.php), [tampilan penjualan](../resources/views/sales) | `SalesTest`, `ConcurrencyTest`, tes peramban |
 | Periksa omzet, harga pokok penjualan (HPP), laba atau CSV | [Rute laporan](../routes/reports.php), [ReportController](../app/Http/Controllers/ReportController.php), [tampilan laporan](../resources/views/reports) | `ReportTest`, `SalesTest` |
+| Ubah jenis item atau harga jasa fleksibel | [Product](../app/Models/Product.php), [ProductController](../app/Http/Controllers/ProductController.php), [Sales](../app/Services/Sales.php) | `ServiceCatalogTest`, `SalesTest` |
+| Aktifkan servis, atur teknisi dan terima barang | [Pengaturan](../routes/repair-settings.php), [penerimaan](../routes/repair-intake.php), [tampilan](../resources/views/repairs) | `RepairSettingsTest`, `RepairIntakeTest` |
+| Ubah progres, penawaran atau pelacakan | [Alur kerja](../app/Services/RepairWorkflow.php), [editor penawaran](../resources/js/repair-quote.js), [portal](../app/Http/Controllers/TrackingController.php) | `RepairWorkflowTest`, `TrackingTest`, tes peramban servis |
+| Telusuri uang muka dan pelunasan | [Rute pembayaran](../routes/repair-payments.php), [RepairPayments](../app/Services/RepairPayments.php), [Sales](../app/Services/Sales.php) | `RepairPaymentsTest`, `ReportTest`, tes peramban servis |
 | Ubah struktur database | [Migrasi](../database/migrations), [model](../app/Models), [konfigurasi database](../config/database.php) | `IntegrityTest`, `ConcurrencyTest`, seluruh tes fitur |
 | Ubah cache atau pemasangan PWA | [Manifest](../public/manifest.webmanifest), [service worker](../public/sw.js), [inisialisasi aplikasi](../resources/js/app.js) | [Tes peramban](../tests/browser.mjs) |
 
@@ -60,6 +64,19 @@ php artisan test --filter='SalesTest|ReportTest|ConcurrencyTest'
 
 Tes fitur memakai SQLite di memori melalui [phpunit.xml](../phpunit.xml). Tes konkurensi membuat berkas SQLite sementara dengan WAL dan dua proses PHP. Tes peramban membuat server, database dan penyimpanan sementara sendiri. Data contoh tidak harus tersedia di database kerja.
 
+## Contoh menelusuri tiket servis
+
+Bila uang muka tunai sudah diterima tetapi belum muncul sebagai omzet, periksa sif penerima dan baris uang muka. Pendapatan penjualan baru tercatat saat pelunasan. Cocokkan ID penjualan, nilai uang muka, bagian tunai dan mutasi stok menggunakan data fiktif. Periksa [alur tiket](ARCHITECTURE.md#tiket-servis), [skema](DATABASE.md) dan [contoh visual](FEATURES.md#pelunasan-dan-garansi).
+
+```sh
+php artisan route:list --path=servis -v
+php artisan route:list --path=cek -v
+php artisan test --filter='Repair|TrackingTest|ServiceCatalogTest'
+npm run test:repairs
+```
+
+Uji dua sesi terpisah untuk toko dan pelanggan. Setelah penawaran diganti, pastikan tautan sebelumnya ditolak. Jangan memasukkan URL penawaran atau QR asli ke laporan bug.
+
 ## Diagnosis lokal
 
 | Gejala | Langkah pemeriksaan |
@@ -71,7 +88,7 @@ Tes fitur memakai SQLite di memori melalui [phpunit.xml](../phpunit.xml). Tes ko
 | Tampilan tanpa gaya atau manifest Vite tidak ada | Pasang dependensi PHP sebelum build karena JavaScript menggunakan Livewire dari direktori `vendor`. Jalankan `npm ci` dan `npm run build`. Pastikan tidak ada server Vite lama yang masih dirujuk. |
 | Kasir diarahkan ke pengaturan atau tidak dapat berjualan | Periksa status akun, masa aktif usaha dan sif milik pengguna yang masuk. Status kedaluwarsa atau penangguhan membatasi akses operasional. |
 | Akun demo tidak muncul | Seeder hanya berjalan di lingkungan `local` tanpa usaha atau pengguna. Gunakan database pengembangan kosong yang terpisah jika perlu membuat ulang data contoh. |
-| Playwright tidak menemukan Chromium | Jalankan `npx playwright install chromium` atau gunakan Chromium yang tersedia melalui `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`. |
+| Playwright tidak menemukan Chromium | Jalankan `npx playwright install chromium` atau tetapkan `export CHROMIUM_PATH=/usr/bin/chromium` sebelum kedua tes peramban bila biner tersedia di situ. |
 
 ## Menyiapkan perubahan untuk ditinjau
 
