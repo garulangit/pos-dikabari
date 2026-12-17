@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 final class MerchantImage
 {
     /** Input must pass the controller's dimensions, size and MIME rules before decoding. */
-    public static function store(UploadedFile $file, int $merchantId, bool $logo = false): string
+    public static function store(UploadedFile $file, int $merchantId, bool $logo = false, bool $repair = false): string
     {
         $field = $logo ? 'logo' : 'image';
         // Drop all source metadata and any bytes appended to a valid image.
@@ -28,7 +28,8 @@ final class MerchantImage
         ob_start();
         $ok = imagejpeg($thumb, null, 85);
         $bytes = ob_get_clean();
-        $path = ($logo ? 'logos' : 'products')."/{$merchantId}/".Str::uuid().'.jpg';
+        $folder = $repair ? 'repairs' : ($logo ? 'logos' : 'products');
+        $path = $folder."/{$merchantId}/".Str::uuid().'.jpg';
         if (! $ok || ! $bytes || ! Storage::disk('local')->put($path, $bytes)) {
             throw ValidationException::withMessages([$field => 'Gambar gagal disimpan. Coba lagi.']);
         }

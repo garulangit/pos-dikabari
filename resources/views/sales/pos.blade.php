@@ -18,7 +18,7 @@
                     <label class="relative min-w-0 flex-1">
                         <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400"/>
                         <input type="search" class="input ps-12!" x-model="search" @keydown.enter.prevent="scan"
-                               aria-label="Cari produk" placeholder="Cari menu, SKU, atau barcode" autocomplete="off">
+                               aria-label="Cari produk" placeholder="Cari produk, jasa, SKU, atau barcode" autocomplete="off">
                     </label>
                     <a class="btn-secondary shrink-0" href="{{ route('shifts.show', $shift->id) }}">
                         <span class="size-2 rounded-full bg-emerald-500"></span> Sif {{ $shift->opened_at->format('H:i') }}
@@ -49,6 +49,7 @@
                                       x-text="remaining(p) <= 0 ? 'Habis' : 'Stok ' + p.stock"></span>
                             </div>
                             <div class="flex w-full flex-1 flex-col p-3">
+                                <span x-show="p.kind !== 'product'" class="mb-1 text-xs font-semibold text-emerald-700" x-text="p.kind_label + (p.flexible_price ? ' · Fleksibel' : '')"></span>
                                 <strong class="mb-2 text-sm leading-snug wrap-anywhere sm:text-base" x-text="p.name"></strong>
                                 <div class="mt-auto flex items-center justify-between gap-1 text-emerald-700">
                                     <span class="min-w-0 text-sm font-bold wrap-anywhere" x-text="money(p.price)"></span>

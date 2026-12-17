@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Merchant;
 use App\Models\Platform;
+use App\Models\RepairTicket;
 use App\Models\User;
 use App\Rules\AccountPassword;
 use App\Services\AccountSecurity;
@@ -29,7 +30,7 @@ final class SettingsController extends Controller
         $tabs = [];
         if ($user->role === 'owner') {
             if ($active) {
-                $tabs = ['business' => 'Usaha', 'cashiers' => 'Kasir'];
+                $tabs = ['business' => 'Usaha', 'cashiers' => 'Kasir', 'repairs' => 'Servis'];
             }
             $tabs['plan'] = 'Langganan';
         }
@@ -40,6 +41,10 @@ final class SettingsController extends Controller
         return view('settings.index', [
             'tabs' => $tabs, 'tab' => $tab, 'user' => $user,
             'merchant' => $merchant, 'active' => $active,
+            'repairHasTickets' => $tab === 'repairs' && RepairTicket::forMerchant($merchant->id)->exists(),
+            'technicians' => $tab === 'repairs' && $merchant->repairs_enabled
+                ? $merchant->technicians()->orderByDesc('active')->orderBy('name')->paginate(10)->withQueryString()->fragment('teknisi')
+                : null,
             'platform' => $tab === 'plan' ? Platform::settings() : null,
             'cashiers' => $tab === 'cashiers' ? $merchant->users()->where('role', 'cashier')
                 ->orderByDesc('active')->orderBy('name')->paginate(10)->withQueryString() : null,

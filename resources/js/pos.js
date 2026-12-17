@@ -1,6 +1,6 @@
 const rupiah = new Intl.NumberFormat('id-ID')
 const optional = values => values ?? []
-const signature = line => JSON.stringify([line.product.id, line.variant, line.modifiers, line.note])
+const signature = line => JSON.stringify([line.product.id, line.servicePrice, line.variant, line.modifiers, line.note])
 
 window.pos = config => ({
     search: '', category: '', cart: [], cartOpen: false, editing: null, entry: null,
@@ -16,7 +16,10 @@ window.pos = config => ({
     get results() {
         const term = this.search.toLowerCase().trim()
         return config.products.filter(p => (!this.category || p.category === this.category) &&
-            [p.name, p.sku, p.barcode].some(value => value?.toLowerCase().includes(term)))
+            [p.name, p.sku, p.barcode, p.kind_label].some(value => value?.toLowerCase().includes(term)))
+    },
+    get directSale() {
+        return this.cart.some(line => line.product.kind !== 'product')
     },
     get count() {
         return this.cart.reduce((n, line) => n + line.quantity, 0)
@@ -38,7 +41,7 @@ window.pos = config => ({
     },
     price(line) {
         const p = line.product
-        return p.price + (p.variants?.[line.variant]?.price ?? 0) +
+        return (line.servicePrice ?? p.price) + (p.variants?.[line.variant]?.price ?? 0) +
             line.modifiers.reduce((sum, m) => sum + p.modifiers[m.group].options[m.option].price, 0)
     },
     description(line) {
@@ -66,9 +69,9 @@ window.pos = config => ({
         this.error = ''
         this.editing = index
         this.entry = index === null
-            ? { product, variant: optional(product.variants).length ? 0 : null, modifiers: [], note: '', quantity: 1 }
+            ? { product, servicePrice: product.flexible_price ? product.price : undefined, variant: optional(product.variants).length ? 0 : null, modifiers: [], note: '', quantity: 1 }
             : { ...this.cart[index], modifiers: [...this.cart[index].modifiers] }
-        if (index === null && !optional(product.variants).length && !optional(product.modifiers).length) {
+        if (index === null && !product.flexible_price && !optional(product.variants).length && !optional(product.modifiers).length) {
             this.save()
         } else {
             this.$refs.details.showModal()
@@ -88,6 +91,7 @@ window.pos = config => ({
     save() {
         const line = this.entry
         if (line.quantity > this.remaining(line.product, this.editing)) return
+        if (line.product.flexible_price && (!Number.isInteger(line.servicePrice) || line.servicePrice < 1 || line.servicePrice > 999999999)) return
         line.note = line.note.trim()
         const duplicate = this.cart.findIndex((item, i) =>
             this.editing !== i && signature(item) === signature(line) && item.quantity + line.quantity <= 999)
@@ -128,13 +132,13 @@ window.pos = config => ({
         this.error = ''
         // Keep the exact same request (including key) for ambiguous network failures.
         this.pending ??= JSON.stringify({
-            idempotency_key: config.uuid, shift_id: config.shiftId, order_type: this.orderType,
+            idempotency_key: config.uuid, shift_id: config.shiftId, order_type: this.directSale ? 'takeaway' : this.orderType,
             discount: Number(this.discount || 0), payment_method: this.method,
             paid: this.method === 'cash' ? this.paid : null,
             qris_confirmed: this.method === 'qris' && this.confirmed,
             items: this.cart.map(line => ({
                 product_id: line.product.id, catalog_key: line.product.key, variant: line.variant,
-                quantity: line.quantity, note: line.note, modifiers: line.modifiers,
+                quantity: line.quantity, note: line.note, modifiers: line.modifiers, service_price: line.servicePrice,
             })),
         })
         try {

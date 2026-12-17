@@ -19,7 +19,7 @@
                             <span class="text-xs text-slate-500">{{ ($returnsTable ?? false) ? $sale->refunded_at->format('d/m/Y H:i') : $sale->created_at->format('d/m/Y H:i') }}</span>
                         </td>
                         <td>{{ $sale->cashier_name }}</td>
-                        <td>{{ $sale->payment_method === 'cash' ? 'Tunai' : 'QRIS' }}</td>
+                        <td>{{ $sale->paymentLabel() }}</td>
                         <td>
                             @if($sale->status === 'completed')
                                 <span class="badge bg-emerald-50 text-emerald-800">Lunas</span>
@@ -27,7 +27,12 @@
                                 <span class="badge bg-amber-50 text-amber-800">{{ $sale->status === 'refunded' ? 'Dana dikembalikan' : 'Dibatalkan' }}</span>
                             @endif
                         </td>
-                        <td class="text-right font-semibold">{{ rp($sale->total) }}</td>
+                        <td class="text-right font-semibold">
+                            {{ rp($sale->total) }}
+                            @if($sale->deposit)
+                                <div class="text-xs font-normal text-slate-500">Termasuk uang muka {{ rp($sale->deposit) }}</div>
+                            @endif
+                        </td>
                         <td><a class="font-semibold text-emerald-700 hover:underline" href="{{ route('sales.show', $sale->id) }}">Lihat struk</a></td>
                     </tr>
                 @endforeach

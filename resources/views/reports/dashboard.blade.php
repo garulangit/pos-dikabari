@@ -65,7 +65,7 @@
                                 </div>
                                 <div class="text-right">
                                     <div @class(['text-sm font-semibold tabular-nums', 'text-slate-500 line-through' => $sale->status !== 'completed'])>{{ rp($sale->total) }}</div>
-                                    <div class="mt-0.5 text-xs text-slate-500">{{ $methods[$sale->payment_method] }} · {{ $statuses[$sale->status] }}</div>
+                                    <div class="mt-0.5 text-xs text-slate-500">{{ $sale->paymentLabel() }} · {{ $statuses[$sale->status] }}</div>
                                 </div>
                             </a>
                         </li>

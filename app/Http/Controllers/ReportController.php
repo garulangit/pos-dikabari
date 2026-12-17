@@ -117,13 +117,20 @@ class ReportController extends Controller
                 ];
             }
 
-            $groups = $completed->selectRaw('COUNT(*) AS transactions, SUM(total) AS revenue');
-
-            $summary = (clone $groups)->selectRaw('user_id, MAX(id) AS last_sale')->groupBy('user_id');
+            // Revenue is recognized only on completion. A split tender sale
+            // contributes its respective amount to each payment method.
+            $payments = collect();
+            foreach (self::PAYMENTS as $key => $label) {
+                $payments[$key] = (clone $completed)
+                    ->where(fn ($q) => $q->where('payment_method', $key)->orWhere('deposit_method', $key))
+                    ->selectRaw('COUNT(*) AS transactions')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN payment_method = ? THEN total - deposit ELSE 0 END + CASE WHEN deposit_method = ? THEN deposit ELSE 0 END), 0) AS revenue', [$key, $key])
+                    ->toBase()->first();
+            }
+            $summary = $completed->selectRaw('COUNT(*) AS transactions, SUM(total) AS revenue, user_id, MAX(id) AS last_sale')->groupBy('user_id');
 
             return $data + [
-                'payments' => $groups->addSelect('payment_method')
-                    ->groupBy('payment_method')->toBase()->get()->keyBy('payment_method'),
+                'payments' => $payments,
                 'cashiers' => Sale::forMerchant($merchant)
                     ->joinSub($summary, 'summary', 'sales.id', '=', 'summary.last_sale')
                     ->select('sales.cashier_name', 'summary.transactions', 'summary.revenue')
@@ -188,7 +195,7 @@ class ReportController extends Controller
                 $cost = $sale->status === 'completed' ? (int) $sale->item_cost : 0;
                 fputcsv($stream, [
                     $sale->created_at->format('d/m/Y H:i'), $this->cell($sale->number),
-                    $this->cell($sale->cashier_name), self::PAYMENTS[$sale->payment_method],
+                    $this->cell($sale->cashier_name), $sale->paymentLabel(),
                     self::STATUSES[$sale->status], $sale->subtotal, $sale->discount, $sale->total,
                     $sale->status === 'refunded' ? $sale->total : 0,
                     $sale->status === 'cancelled' ? $sale->total : 0,

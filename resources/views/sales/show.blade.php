@@ -36,7 +36,11 @@
                         </div>
                     @endif
                 </div>
-                <a class="btn w-full" href="{{ route('pos') }}">Transaksi baru <x-icon name="arrow-right" class="size-4"/></a>
+                @if($ticketId)
+                    <a class="btn w-full" href="{{ route('repairs.show', $ticketId) }}">Kembali ke tiket <x-icon name="arrow-right" class="size-4"/></a>
+                @else
+                    <a class="btn w-full" href="{{ route('pos') }}">Transaksi baru <x-icon name="arrow-right" class="size-4"/></a>
+                @endif
                 <a class="btn-secondary w-full" href="https://wa.me/?text={{ rawurlencode($message) }}" target="_blank" rel="noopener noreferrer">
                     <x-icon name="share-2" class="size-4"/> Bagikan via WhatsApp
                 </a>
@@ -62,7 +66,15 @@
                                 <textarea class="input" minlength="3" maxlength="200" name="reason" required>{{ old('reason') }}</textarea>
                             </label>
                             <p class="text-slate-600">Kedua tindakan mengembalikan stok yang dilacak saat penjualan. Dana harus dikembalikan secara manual.
-                                {{ $sale->payment_method === 'cash' ? 'Saldo tunai sif Anda akan berkurang.' : 'Kembalikan dana melalui penyedia QRIS Anda. Saldo tunai tidak berubah.' }}
+                                @if($sale->repair_reference)
+                                    Tindakan ini juga membatalkan tiket beserta garansinya. Jumlah di bawah sudah termasuk uang muka.
+                                @endif
+                                @if($sale->cashAmount())
+                                    Saldo tunai sif Anda akan berkurang {{ rp($sale->cashAmount()) }}.
+                                @endif
+                                @if($sale->cashAmount() < $sale->total)
+                                    Kembalikan {{ rp($sale->total - $sale->cashAmount()) }} melalui penyedia QRIS Anda.
+                                @endif
                             </p>
                             <label class="flex items-start gap-2">
                                 <input type="checkbox" name="confirmed" required class="size-5 shrink-0 accent-rose-700">
@@ -113,7 +125,11 @@
                         <div class="flex justify-between"><span>Diskon</span><span>−{{ rp($sale->discount) }}</span></div>
                     @endif
                     <div class="flex justify-between font-bold"><span>Total</span><span>{{ rp($sale->total) }}</span></div>
-                    <div class="flex justify-between"><span>{{ $method }}</span><span>{{ rp($sale->paid) }}</span></div>
+                    @if($sale->deposit)
+                        <div class="flex flex-wrap justify-between"><span>Uang muka {{ $sale->deposit_method === 'cash' ? 'tunai' : 'QRIS' }}</span><span>{{ rp($sale->deposit) }}</span></div>
+                        <div class="flex flex-wrap justify-between"><span>Pelunasan</span><span>{{ rp($sale->total - $sale->deposit) }}</span></div>
+                    @endif
+                    <div class="flex flex-wrap justify-between"><span>{{ $sale->payment_method === 'cash' ? 'Tunai' : 'QRIS' }}</span><span>{{ rp($sale->paid) }}</span></div>
                     @if($sale->payment_method === 'cash')
                         <div class="flex justify-between"><span>Kembali</span><span>{{ rp($sale->change) }}</span></div>
                     @endif

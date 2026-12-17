@@ -1,5 +1,6 @@
 import { Livewire } from '../../vendor/livewire/livewire/dist/livewire.esm'
 import './pos.js'
+import './repair-quote.js'
 
 Livewire.start()
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

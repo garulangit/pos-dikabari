@@ -7,6 +7,15 @@
             </div>
             <div class="space-y-4 p-5">
                 <p x-show="entry.product.description" class="text-sm wrap-anywhere text-slate-600" x-text="entry.product.description"></p>
+                <template x-if="entry.product.flexible_price">
+                    <div class="rounded-xl bg-emerald-50 p-3">
+                        <label class="label">Harga jasa per unit (Rp)
+                            <input type="number" inputmode="numeric" required min="1" max="999999999"
+                                   x-model.number="entry.servicePrice" class="input mt-1" @focus="$el.select()">
+                        </label>
+                        <p class="mt-1 text-xs text-emerald-800">Harga acuan <span x-text="money(entry.product.price)"></span> sebelum tambahan.</p>
+                    </div>
+                </template>
                 <fieldset x-show="entry.product.variants?.length">
                     <legend class="label">Varian</legend>
                     <div class="flex flex-wrap gap-2">
@@ -34,7 +43,7 @@
                     </fieldset>
                 </template>
                 <label class="label">Catatan
-                    <input type="text" maxlength="150" x-model="entry.note" class="input mt-1" placeholder="Misalnya, pisahkan saus">
+                    <input type="text" maxlength="150" x-model="entry.note" class="input mt-1" :placeholder="entry.product.kind === 'product' ? 'Misalnya, pisahkan saus' : 'Catatan tambahan'">
                 </label>
             </div>
             <div class="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-white p-5">

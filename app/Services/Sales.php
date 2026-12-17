@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Merchant;
 use App\Models\Product;
+use App\Models\RepairDeposit;
+use App\Models\RepairTicket;
 use App\Models\Sale;
 use App\Models\Shift;
 use App\Models\StockMovement;
@@ -15,9 +17,10 @@ class Sales
 {
     public static function catalogKey(Product $product): string
     {
-        // A stale form must not silently sell a different option after menu edits.
+        // Changes to pricing, options or stock tracking invalidate open carts and estimates.
         return hash('sha256', json_encode([
             $product->name, $product->price, $product->variants, $product->modifiers,
+            $product->kind, $product->flexible_price, (bool) $product->track_stock,
         ], JSON_THROW_ON_ERROR));
     }
 
@@ -30,7 +33,7 @@ class Sales
 
     // Under the transaction lock, recheck permissions even when middleware passed.
     // SQLite uses BEGIN IMMEDIATE. Keep a consistent lock order for row-locking engines.
-    private function lockAccount(User $actor): Merchant
+    public function lockAccount(User $actor): Merchant
     {
         $merchant = Merchant::lockForUpdate()->findOrFail($actor->merchant_id);
         $user = User::where('merchant_id', $merchant->id)->lockForUpdate()->findOrFail($actor->id);
@@ -42,9 +45,9 @@ class Sales
         return $merchant;
     }
 
-    public function checkout(User $actor, array $data): Sale
+    public function checkout(User $actor, array $data, ?RepairTicket $ticket = null, ?RepairDeposit $deposit = null): Sale
     {
-        return DB::transaction(function () use ($actor, $data) {
+        return DB::transaction(function () use ($actor, $data, $ticket, $deposit) {
             $merchant = $this->lockAccount($actor);
             $hash = hash('sha256', json_encode($data, JSON_THROW_ON_ERROR));
             $previous = Sale::forMerchant($merchant->id)->where('idempotency_key', $data['idempotency_key'])->first();
@@ -67,12 +70,20 @@ class Sales
                 ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $lines = [];
             $subtotal = 0;
-            foreach ($data['items'] as $item) {
+            foreach ($data['items'] as $index => $item) {
                 $product = $products->get($item['product_id']);
                 if (! $product || ! hash_equals(self::catalogKey($product), $item['catalog_key'])) {
-                    $this->reject('Menu berubah atau tidak tersedia. Muat ulang halaman kasir.');
+                    $this->reject($ticket
+                        ? 'Item servis berubah atau tidak tersedia. Periksa katalog dan ajukan penawaran baru.'
+                        : 'Menu berubah atau tidak tersedia. Muat ulang halaman kasir.');
+                }
+                if ($ticket && $product->kind === 'service' && $product->flexible_price) {
+                    $item['service_price'] = $ticket->lines[$index]['price'];
                 }
                 $line = $this->priceLine($product, $item);
+                if ($ticket && $line['price'] !== $ticket->lines[$index]['price']) {
+                    $this->reject('Harga berbeda dengan penawaran yang disetujui.');
+                }
                 $lines[] = $line;
                 $subtotal += $line['price'] * $line['quantity'];
             }
@@ -81,14 +92,22 @@ class Sales
             if ($total < 1 || $total > 999_999_999_999) {
                 $this->reject('Total setelah diskon harus Rp1 hingga Rp999.999.999.999.');
             }
-            if ($data['payment_method'] === 'qris') {
+            $due = $total - ($deposit?->amount ?? 0);
+            if ($due < 0 || ($ticket && $ticket->total !== $total)) {
+                $this->reject('Periksa kembali penawaran dan uang muka.');
+            }
+            $method = $data['payment_method'];
+            if ($due === 0) {
+                $paid = 0;
+                $method = $deposit->payment_method;
+            } elseif ($method === 'qris') {
                 if (! ($data['qris_confirmed'] ?? false)) {
                     $this->reject('Periksa dan konfirmasi pembayaran di aplikasi QRIS Anda.');
                 }
-                $paid = $total;
+                $paid = $due;
             } else {
                 $paid = (int) ($data['paid'] ?? 0);
-                if ($paid < $total) {
+                if ($paid < $due) {
                     $this->reject('Uang tunai yang diterima kurang dari total belanja.');
                 }
             }
@@ -105,9 +124,12 @@ class Sales
                 'subtotal' => $subtotal,
                 'discount' => $data['discount'],
                 'total' => $total,
-                'payment_method' => $data['payment_method'],
+                'payment_method' => $method,
+                'repair_reference' => $ticket?->number,
+                'deposit' => $deposit?->amount ?? 0,
+                'deposit_method' => $deposit?->payment_method,
                 'paid' => $paid,
-                'change' => $paid - $total,
+                'change' => $paid - $due,
                 'status' => 'completed',
             ]);
 
@@ -130,6 +152,15 @@ class Sales
     private function priceLine(Product $product, array $item): array
     {
         $price = (int) $product->price;
+        if (isset($item['service_price'])) {
+            if ($product->kind !== 'service' || ! $product->flexible_price) {
+                $this->reject("Harga {$product->name} tidak dapat diubah di kasir.");
+            }
+            $price = (int) $item['service_price'];
+            if ($price < 1 || $price > 999_999_999) {
+                $this->reject('Harga jasa harus Rp1 hingga Rp999.999.999.');
+            }
+        }
         $options = [];
         $variant = $item['variant'] ?? null;
         if ($product->variants || $variant !== null) {
@@ -159,12 +190,13 @@ class Sales
             'merchant_id' => $product->merchant_id,
             'product_id' => $product->id,
             'name' => $product->name,
+            'kind' => $product->kind,
             'price' => $price,
             'cost' => $product->cost,
             'quantity' => (int) $item['quantity'],
             'options' => $options,
             'note' => $item['note'] ?? null,
-            'track_stock' => $product->track_stock,
+            'track_stock' => $product->kind !== 'service' && $product->track_stock,
         ];
     }
 
@@ -211,6 +243,9 @@ class Sales
                 'refund_reason' => $data['reason'],
             ]);
 
+            if ($sale->repair_reference !== null) {
+                RepairPayments::reverse($sale);
+            }
             $items = $sale->items()->where('merchant_id', $merchant->id)->where('track_stock', true)->orderBy('product_id')->get();
             foreach ($items as $item) {
                 $product = Product::forMerchant($merchant->id)->lockForUpdate()->findOrFail($item->product_id);
@@ -243,14 +278,17 @@ class Sales
     public function drawer(Shift $shift): array
     {
         $cash = Sale::forMerchant($shift->merchant_id)->where('payment_method', 'cash');
+        $deposits = RepairDeposit::forMerchant($shift->merchant_id)->where('payment_method', 'cash');
         // Use a single database snapshot even when a sale or return occurs
         // while another terminal is displaying the balance.
         $totals = DB::query()
-            ->selectSub((clone $cash)->where('shift_id', $shift->id)->selectRaw('sum(total)'), 'received')
-            ->selectSub((clone $cash)->where('refund_shift_id', $shift->id)->selectRaw('sum(total)'), 'returned')
+            ->selectSub((clone $cash)->where('shift_id', $shift->id)->selectRaw('sum(total - deposit)'), 'received')
+            ->selectSub((clone $cash)->where('refund_shift_id', $shift->id)->selectRaw('sum(total - deposit)'), 'returned')
+            ->selectSub((clone $deposits)->where('shift_id', $shift->id)->selectRaw('sum(amount)'), 'deposits')
+            ->selectSub($deposits->where('refund_shift_id', $shift->id)->selectRaw('sum(amount)'), 'deposit_returns')
             ->first();
-        $received = (int) $totals->received;
-        $returned = (int) $totals->returned;
+        $received = (int) $totals->received + (int) $totals->deposits;
+        $returned = (int) $totals->returned + (int) $totals->deposit_returns;
 
         return [
             'received' => $received, 'returned' => $returned,

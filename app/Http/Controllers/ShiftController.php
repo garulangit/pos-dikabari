@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\RepairDeposit;
 use App\Models\Sale;
 use App\Models\Shift;
 use App\Models\User;
@@ -50,7 +51,12 @@ class ShiftController extends Controller
         $returns = Sale::forMerchant($shift->merchant_id)->where('refund_shift_id', $id)
             ->latest('refunded_at')->paginate(15, ['*'], 'returns')->withQueryString();
 
-        return view('shifts.show', compact('shift', 'balance', 'sales', 'returns'));
+        $deposits = RepairDeposit::forMerchant($shift->merchant_id)
+            ->where(fn ($q) => $q->where('shift_id', $id)->orWhere('refund_shift_id', $id))
+            ->with(['ticket' => fn ($q) => $q->where('merchant_id', $shift->merchant_id)->select('id', 'number')])
+            ->latest('id')->paginate(15, ['*'], 'deposits')->withQueryString();
+
+        return view('shifts.show', compact('shift', 'balance', 'sales', 'returns', 'deposits'));
     }
 
     public function close(Request $request, int $id): RedirectResponse

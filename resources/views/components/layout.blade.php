@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
     <meta name="theme-color" content="#007855">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Aplikasi kasir untuk usaha makanan dan minuman. Catat penjualan, pantau stok, dan lihat laba kotor dalam satu tempat.">
+    <meta name="description" content="Aplikasi kasir untuk usaha kuliner, perdagangan, dan jasa. Catat penjualan, pantau stok, dan lihat laba kotor dalam satu tempat.">
     <title>{{ $title }} · DIKABARI POS</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/192.png">
@@ -32,6 +32,10 @@
             'cashier' => ['pos'=>['Kasir','monitor-smartphone'],'sales.index'=>['Transaksi','receipt-text'],'shifts.index'=>['Sif kasir','clock-3']],
             'superadmin' => ['admin.index'=>['Kelola usaha','store']],
         };
+        if ($shop?->repairs_enabled) {
+            $links['repairs.index'] = ['Servis', 'wrench'];
+            if (isset($links['products.index'])) $links['products.index'][0] = 'Produk & Jasa';
+        }
         if($shop && !in_array($shop->status(),['active','trial'])) $links=[];
         $links['settings.index']=['Pengaturan','settings'];
     @endphp

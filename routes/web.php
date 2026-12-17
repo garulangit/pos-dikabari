@@ -13,9 +13,12 @@ Route::get('/', function () {
 Route::view('/privasi', 'legal', ['privacy' => true])->name('privacy');
 Route::view('/ketentuan', 'legal', ['privacy' => false])->name('terms');
 require __DIR__.'/accounts.php';
+require __DIR__.'/tracking.php';
 
 Route::middleware(['auth', 'auth.session', 'access:owner,cashier'])->group(function () {
     require __DIR__.'/sales.php';
     require __DIR__.'/catalog.php';
     require __DIR__.'/reports.php';
+    require __DIR__.'/repair-settings.php';
+    require __DIR__.'/repairs.php';
 });

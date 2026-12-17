@@ -12,6 +12,8 @@
         "php": "^8.4",
         "ext-gd": "*",
         "ext-pdo_sqlite": "*",
+        "ext-xmlwriter": "*",
+        "bacon/bacon-qr-code": "^3.0",
         "laravel/framework": "^13.17",
         "livewire/livewire": "^4.0",
         "mallardduck/blade-lucide-icons": "^1.0"
