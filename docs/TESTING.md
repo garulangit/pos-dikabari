@@ -12,11 +12,12 @@ vendor/bin/pint --test
 npm run build
 npx playwright install --with-deps chromium
 npm run test:browser
+npm run test:repairs
 composer audit --locked
 npm audit --audit-level=high
 ```
 
-Jika tersedia Chromium sistem, gunakan `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser` dan lewati pemasangan Chromium. GitHub Actions memakai Chrome atau Chromium yang sudah terpasang di mesin pengujian dan mencatat versinya. Jika keduanya tidak tersedia, Playwright memasang Chromium Headless Shell.
+Jika tersedia Chromium sistem, jalankan `export CHROMIUM_PATH=/usr/bin/chromium` sebelum kedua uji peramban dan lewati pemasangan Chromium. GitHub Actions memakai Chrome atau Chromium yang sudah terpasang di mesin pengujian dan mencatat versinya. Jika keduanya tidak tersedia, Playwright memasang Chromium Headless Shell.
 
 Pengujian browser membuat penyimpanan sementara, membuka port loopback yang kosong, lalu menghentikan server. Pengujian paralel memerlukan PHP CLI yang dapat menjalankan dua proses anak.
 
@@ -26,6 +27,10 @@ Jika tes gagal dengan HTTP 404 saat memuat foto, periksa apakah proses Artisan d
 
 | Pengujian | Hal yang dibuktikan |
 | --- | --- |
+| ServiceCatalogTest dan RepairSettingsTest | Jenis item, perubahan harga jasa dan penyesuaian modul per toko. |
+| RepairIntakeTest dan TrackingTest | Penerimaan berulang, foto privat, batas akses, pelacakan, keputusan dan kedaluwarsa tautan. |
+| RepairWorkflowTest dan RepairPaymentsTest | Revisi, transisi, garansi, uang muka lintas sif, metode pembayaran gabungan, stok dan koreksi. |
+| tests/repair-browser.mjs | Pendaftaran toko, persiapan katalog, tiket dengan foto, nota QR, cek status lewat ponsel, persetujuan biaya, pelunasan dan serah terima dalam dua sesi Chromium. |
 | AccountTest | Pendaftaran, pembatasan login, pemisahan host, sesi, pemulihan, pengaturan, logo privat, akun kasir, penangguhan dan langganan. |
 | CatalogTest | Produk, validasi opsi, keunikan per usaha, arsip, pemeriksaan gambar, stok dan konflik perubahan. |
 | SalesTest | Nilai penjualan, diskon, kembalian, QRIS manual, harga historis, pengulangan, pembatalan, dana kembali, pergerakan stok, sif, struk dan batas peran. |
@@ -42,6 +47,12 @@ scripts/verify-image.sh dikabari:uji
 ```
 
 Skrip menjalankan kontainer sementara tanpa menerbitkan port, memeriksa hak akses, migrasi, WAL, respons aplikasi, penolakan cadangan ketika aktif, dan pemulihan ke kontainer kosong. Pesan penolakan saat aplikasi aktif dan saat volume sudah terisi diharapkan. Periksa kode keluar skrip.
+
+## Verifikasi modul servis
+
+Pada branch ini, 71 tes PHP lulus dengan 1.227 asersi. Uji Chromium membaca kembali QR dari piksel nota dan membandingkan hasilnya dengan URL pelacakan. Pada skenario TV, uang muka Rp100.000 dan pelunasan Rp250.000 menghasilkan satu transaksi Rp350.000. Uji penyerahan memeriksa akhir garansi, stok suku cadang dan saldo sif.
+
+Pengujian migrasi memakai salinan database lokal yang berisi 180 penjualan. Setelah migrasi, rollback dan migrasi ulang, jumlah penjualan dan total Rp4.032.000 tetap sama. Pemeriksaan integritas dan kunci asing SQLite lulus. Sebelum memakai data nyata, uji cetak dan pemindaian pada perangkat fisik. Uji tautan HTTPS dengan data fiktif di staging, termasuk penggantian penawaran saat tautan lama masih terbuka.
 
 ## Bukti pengembangan 1.0.0
 

@@ -2,14 +2,14 @@
 
 **Kasir simpel. Bisnis terkendali.**
 
-DIKABARI POS adalah aplikasi kasir berbasis web untuk kedai kopi, gerai minuman, dan usaha kuliner kecil. Kasir bisa mencatat pesanan dari ponsel atau tablet. Pemilik bisa memantau stok, mencocokkan uang di laci, dan melihat laba kotor. Satu instalasi dapat melayani banyak usaha dengan data dan hak akses terpisah.
+DIKABARI POS adalah aplikasi kasir berbasis web untuk usaha kuliner, toko dan penyedia jasa. Kasir bisa mencatat pesanan dari ponsel atau tablet. Pemilik bisa memantau stok, mencocokkan uang di laci, dan melihat laba kotor. Satu instalasi dapat melayani banyak usaha dengan data dan hak akses terpisah.
 
-[**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Galeri 13 layar**](docs/GALERI.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan versi**](CHANGELOG.md)
+[**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Galeri 17 layar**](docs/GALERI.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan versi**](CHANGELOG.md)
 
 ![Layar kasir Kedai Sore dengan katalog bergambar, pilihan makan di tempat atau bawa pulang, dan rincian pesanan](public/previews/pos.webp)
 
-> **Versi 1.0.0 · Kandidat staging**
-> Data Kedai Sore dalam gambar bersifat fiktif. Rilis produksi menunggu [verifikasi Muse](docs/STAGING-HANDOFF.md), peninjauan dokumen hukum, dan persetujuan pemilik.
+> **Versi dasar 1.0.0 · Modul servis dalam pengembangan**
+> Data Kedai Sore dan Jaya Elektronik dalam gambar bersifat fiktif. Rilis produksi menunggu [verifikasi Muse](docs/STAGING-HANDOFF.md), peninjauan dokumen hukum, dan persetujuan pemilik.
 
 ## Mulai sesuai peran
 
@@ -17,6 +17,8 @@ DIKABARI POS adalah aplikasi kasir berbasis web untuk kedai kopi, gerai minuman,
 | --- | --- |
 | Membuka usaha dan menambahkan produk pertama | [Pengaturan usaha, produk, dan akun kasir](docs/PANDUAN-PENGGUNA.md#siapkan-usaha) |
 | Menerima pesanan dan menutup sif | [Buka sif](docs/PANDUAN-PENGGUNA.md#buka-sif) · [Pembayaran](docs/PANDUAN-PENGGUNA.md#terima-pembayaran) · [Tutup sif](docs/PANDUAN-PENGGUNA.md#tutup-sif) |
+| Menerima barang servis dan mengirim penawaran | [Pengaturan toko](docs/SERVIS.md#siapkan-toko) · [Penerimaan](docs/SERVIS.md#terima-barang) · [Pelunasan dan garansi](docs/SERVIS.md#pelunasan-dan-serah-terima) |
+| Memantau barang yang dititipkan | [Cek status tanpa akun](docs/SERVIS.md#cek-status-tanpa-akun) |
 | Memeriksa hasil penjualan | [Stok dan laporan](docs/PANDUAN-PENGGUNA.md#stok-dan-laporan) · [Koreksi transaksi](docs/PANDUAN-PENGGUNA.md#koreksi-transaksi) |
 | Mengelola masa aktif usaha | [Langganan dan akses superadmin](docs/PANDUAN-PENGGUNA.md#kelola-langganan) |
 | Mengubah kode atau memperbaiki masalah | [Panduan agen](AGENTS.md) · [Peta kode dan diagnosis](docs/PENGEMBANGAN.md) · [Pengujian](docs/TESTING.md) |
@@ -33,6 +35,16 @@ Stok berkurang satu gelas. Dengan modal Rp7.000, laba kotor bertambah Rp18.000. 
 
 [Periksa contoh struk dan saldo sif](docs/GALERI.md#struk-dan-saldo-sif) · [Coba langkah lengkap](docs/PANDUAN-PENGGUNA.md#contoh-pesanan)
 
+## Modul servis opsional
+
+Pemilik dapat mengaktifkan **Pengaturan → Servis** per toko. Satu katalog memuat produk, jasa dan suku cadang. Jasa langsung bisa dijual di kasir tanpa tiket. Untuk barang titipan, petugas mencetak nota QR, meminta persetujuan biaya, mencatat uang muka dan melunasi tiket melalui kasir.
+
+Contohnya, pelanggan memantau perbaikan TV di `/cek/jaya-elektronik` dengan nomor tiket dan empat digit terakhir WhatsApp. Ia menerima tautan khusus untuk menyetujui biaya. Saat barang diserahkan, petugas menutup tiket dan masa garansi dimulai. [Ikuti contoh transaksi servis Rp350.000](docs/SERVIS.md#pelunasan-dan-serah-terima).
+
+![Ringkasan pekerjaan Jaya Elektronik, pendapatan jasa dan suku cadang, serta tiket servis](docs/screenshots/servis-ringkasan.png)
+
+[Lihat pelacakan dan persetujuan di ponsel](docs/SERVIS.md#contoh-tampilan)
+
 ## Ringkasan usaha
 
 ![Dasbor pemilik dengan tren omzet harian, transaksi terakhir, menu terlaris, dan peringatan stok](public/previews/dashboard.webp)
@@ -45,12 +57,12 @@ Aplikasi dapat dipasang sebagai PWA melalui peramban yang mendukung. Penyelesaia
 
 ## Instalasi lokal
 
-Gunakan PHP 8.4 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
+Gunakan PHP 8.4 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, XMLWriter, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
 
 Untuk salinan baru, gunakan akun GitHub yang memiliki akses ke repositori privat ini.
 
 ```sh
-git clone https://github.com/garulangit/pos-dikabari.git
+git clone --branch feature/servis https://github.com/garulangit/pos-dikabari.git
 cd pos-dikabari
 ```
 
@@ -67,6 +79,10 @@ php artisan migrate
 npm ci
 npm run build
 ```
+
+### Memperbarui instalasi lokal
+
+Jika sudah memakai DIKABARI POS, cadangkan database dan unggahan sebelum migrasi. Setelah mengambil kode cabang `feature/servis`, jalankan `composer install`, `php artisan migrate`, `npm ci` dan `npm run build`. Produk dan penjualan lama tetap bertipe produk. Modul servis awalnya nonaktif untuk semua toko.
 
 ### Data demo opsional
 

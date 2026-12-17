@@ -2,9 +2,9 @@
 
 [Beranda proyek](../README.md) · [Panduan pengguna](PANDUAN-PENGGUNA.md) · [Panduan pengembangan](PENGEMBANGAN.md)
 
-Tiga belas tangkapan layar dari aplikasi yang berjalan di Chromium dengan data fiktif Kedai Sore. Pilih gambar untuk melihat detail. Layar kasir desktop memperlihatkan contoh pesanan berbeda dari transaksi ponsel.
+Tujuh belas tangkapan layar dari aplikasi yang berjalan di Chromium dengan data fiktif Kedai Sore dan Jaya Elektronik. Pilih gambar untuk melihat detail. Layar kasir desktop memperlihatkan contoh pesanan berbeda dari transaksi ponsel.
 
-[Beranda](#beranda) · [Kasir](#kasir-desktop) · [Ponsel](#pesanan-di-ponsel) · [Struk dan sif](#struk-dan-saldo-sif) · [Pemilik](#produk-dan-persediaan) · [Laporan](#ringkasan-dan-laporan) · [Superadmin](#administrasi-platform)
+[Beranda](#beranda) · [Kasir](#kasir-desktop) · [Ponsel](#pesanan-di-ponsel) · [Struk dan sif](#struk-dan-saldo-sif) · [Pemilik](#produk-dan-persediaan) · [Laporan](#ringkasan-dan-laporan) · [Superadmin](#administrasi-platform) · [Servis](#servis-elektronik)
 
 ## Beranda
 
@@ -67,6 +67,18 @@ Pemilik dapat memeriksa tren omzet dan produk terlaris di **Ringkasan**. Angka p
 Superadmin membuka **Kelola usaha** untuk meninjau status usaha dan masa aktif. Pengaturan tarif dan uji coba berada di bagian **Paket langganan**.
 
 ![Halaman superadmin yang menampilkan satu usaha demo aktif dan pengaturan paket](screenshots/superadmin.png)
+
+## Servis elektronik
+
+![Ringkasan servis di Jaya Elektronik](screenshots/servis-ringkasan.png)
+
+![Penerimaan barang dan penugasan teknisi](screenshots/servis-penerimaan.png)
+
+| Persetujuan pelanggan | Pelacakan setelah persetujuan |
+| --- | --- |
+| ![Estimasi biaya yang dapat disetujui atau ditolak](screenshots/servis-penawaran.png) | ![TV sedang diperbaiki dengan sisa tagihan Rp250.000](screenshots/servis-pelacakan.png) |
+
+[Pelajari alur tiket servis dan pembayaran](SERVIS.md)
 
 ---
 

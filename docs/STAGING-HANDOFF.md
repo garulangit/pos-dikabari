@@ -34,6 +34,12 @@ Pastikan kedua layanan sehat, semua migrasi tercatat, dan endpoint memberi HTTP 
 - [ ] Uji perpanjangan, kedaluwarsa, penangguhan, aktivasi ulang, harga serta masa uji coba baru. Pastikan perubahan tidak membuka akses antarusaha.
 - [ ] Coba tampilan ponsel, tablet, desktop, pemasangan PWA dan printer fisik. Putuskan jaringan saat membayar. Pastikan penjualan tidak difinalisasi secara luring. Periksa ulang riwayat setelah tersambung.
 
+## Pemeriksaan tambahan untuk branch servis
+
+- [ ] Siapkan cadangan, jalankan migrasi dan periksa bahwa toko yang sudah ada tidak langsung mengaktifkan fitur servis. Jangan melakukan rollback migrasi setelah toko mencatat tiket karena tabel tiket dan uang muka akan terhapus. Pulihkan cadangan yang sesuai untuk latihan rollback.
+- [ ] Jalankan [contoh servis TV](SERVIS.md) dengan dua perangkat. Gunakan nomor uji, cetak nota dan pindai QR. Periksa bahwa hasilnya hanya membuka pelacakan dan bahwa tautan persetujuan yang diganti tidak lagi berlaku.
+- [ ] Periksa log proksi dan aplikasi untuk memastikan URL pelanggan tidak terekam. Pastikan tiket, foto dan detail biaya tidak dapat dibuka dari toko lain. Uji pengembalian uang muka, pelunasan lintas sif, pengembalian penuh dan stok akhir.
+
 ## Keamanan dan kinerja
 
 - [ ] Pastikan debug dan akun demo tidak aktif. Periksa cookie Secure, HttpOnly dan SameSite, proteksi CSRF, pembatasan login, penolakan kata sandi salah, sesi yang dicabut dan pembatalan tautan pemulihan yang telah digunakan.
