@@ -17,8 +17,8 @@
                 <div class="flex items-center gap-3">
                     <label class="relative min-w-0 flex-1">
                         <x-icon name="search" class="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400"/>
-                        <input type="search" class="input ps-12!" x-model="search" @keydown.enter.prevent="scan"
-                               aria-label="Cari produk" placeholder="Cari menu, SKU, atau barcode" autocomplete="off">
+                        <input type="search" x-ref="search" @keydown.f2.window.prevent="$refs.search.focus()" class="input ps-12!" x-model="search" @keydown.enter.prevent="scan"
+                               aria-label="Cari produk" placeholder="Cari produk, jasa, SKU, atau barcode" autocomplete="off">
                     </label>
                     <a class="btn-secondary shrink-0" href="{{ route('shifts.show', $shift->id) }}">
                         <span class="size-2 rounded-full bg-emerald-500"></span> Sif {{ $shift->opened_at->format('H:i') }}
@@ -38,7 +38,7 @@
                     <template x-for="p in results" :key="p.id">
                         <button type="button" class="card group flex min-w-0 flex-col overflow-hidden text-left transition hover:border-emerald-500 hover:shadow-md disabled:opacity-60"
                                 :disabled="remaining(p) <= 0" @click="choose(p)">
-                            <div class="relative grid aspect-[4/3] w-full place-items-center overflow-hidden bg-emerald-50">
+                            <div class="relative grid aspect-[2/1] w-full place-items-center overflow-hidden bg-emerald-50">
                                 <template x-if="p.photo">
                                     <img loading="lazy" alt="" :src="p.photo" class="absolute inset-0 size-full object-cover">
                                 </template>
@@ -46,9 +46,10 @@
                                     <span class="text-3xl font-black text-emerald-700" x-text="p.name.slice(0,2).toUpperCase()"></span>
                                 </template>
                                 <span x-show="p.track_stock" class="absolute left-2 top-2 rounded-lg bg-white/95 px-2 py-1 text-xs font-semibold"
-                                      x-text="remaining(p) <= 0 ? 'Habis' : 'Stok ' + p.stock"></span>
+                                      x-text="remaining(p) <= 0 ? 'Habis' : 'Stok ' + (Number.isFinite(remaining(p)) ? remaining(p) : p.stock)"></span>
                             </div>
                             <div class="flex w-full flex-1 flex-col p-3">
+                                <span x-show="p.kind !== 'product'" class="mb-1 text-xs font-semibold text-emerald-700" x-text="p.kind_label + (p.flexible_price ? ' · Fleksibel' : '')"></span>
                                 <strong class="mb-2 text-sm leading-snug wrap-anywhere sm:text-base" x-text="p.name"></strong>
                                 <div class="mt-auto flex items-center justify-between gap-1 text-emerald-700">
                                     <span class="min-w-0 text-sm font-bold wrap-anywhere" x-text="money(p.price)"></span>

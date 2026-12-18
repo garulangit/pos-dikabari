@@ -4,7 +4,7 @@
             <h1 class="text-2xl font-bold tracking-tight">Daftarkan usaha Anda</h1>
             <p class="mt-1 mb-5 text-sm text-slate-600">
                 @if($platform->trial_days)
-                    Coba gratis selama {{ $platform->trial_days }} hari, lalu {{ rp($platform->monthly_price) }} per bulan.
+                    Setelah disetujui admin, coba gratis selama {{ $platform->trial_days }} hari, lalu {{ rp($platform->monthly_price) }} per bulan.
                 @else
                     {{ rp($platform->monthly_price) }} per bulan. Hubungi admin untuk aktivasi setelah mendaftar.
                 @endif
@@ -17,8 +17,11 @@
                 <label class="label">Nama pemilik
                     <input class="input mt-1" name="name" required maxlength="80" value="{{ old('name') }}" autocomplete="name">
                 </label>
-                <label class="label">Email
-                    <input class="input mt-1" type="email" required name="email" maxlength="254" value="{{ old('email') }}" autocomplete="username">
+                <label class="label">WhatsApp
+                    <input class="input" name="phone" required pattern="[0-9]{9,15}" value="{{ old('phone') }}">
+                </label>
+                <label class="label">Username (4–40 huruf, angka atau garis bawah)
+                    <input class="input mt-1" required name="username" pattern="[a-zA-Z0-9_]{4,40}" value="{{ old('username') }}" autocomplete="username">
                 </label>
                 @include('auth.password-fields', ['passwordLabel' => 'Kata sandi'])
                 <p class="text-xs leading-5 text-slate-600">

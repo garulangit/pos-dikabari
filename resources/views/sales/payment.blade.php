@@ -6,7 +6,7 @@
             <button type="button" class="p-1" aria-label="Tutup" x-show="!pending" @click="$refs.pay.close()"><x-icon name="x" class="size-5"/></button>
         </header>
         <div class="rounded-xl bg-emerald-50 p-4 text-center text-emerald-900">
-            <p class="text-sm">Total <span x-text="count"></span> item</p>
+            <p class="text-sm">Total&nbsp;<span x-text="count"></span>&nbsp;item</p>
             <p x-text="money(total)" class="mt-1 text-2xl font-bold"></p>
         </div>
         <fieldset class="space-y-5" :disabled="!!pending">
@@ -38,13 +38,15 @@
             <div x-show="method === 'qris'" class="space-y-4 text-sm">
                 <p class="text-slate-600">Minta pelanggan memindai QRIS usaha Anda. Periksa mutasi di aplikasi pembayaran. Verifikasi dilakukan secara manual.</p>
                 <label class="flex items-start gap-3 font-semibold"><input class="size-5 shrink-0 accent-emerald-700" type="checkbox" x-model="confirmed">
-                    <span>Saya sudah memeriksa dan menerima <span x-text="money(total)"></span> melalui QRIS.</span>
+                    <span>QRIS manual · Saya sudah memeriksa dan menerima <span x-text="money(total)"></span> melalui QRIS.</span>
                 </label>
             </div>
         </fieldset>
         <p role="alert" class="text-sm text-rose-700" x-show="error || offline" x-text="offline ? 'Perlu koneksi internet untuk menyelesaikan pembayaran.' : error"></p>
+        <button type="button" class="btn-secondary w-full" x-show="error && !pending && !busy" @click="location.reload()">Muat ulang katalog dan sif</button>
         <button type="submit" class="btn min-h-12 w-full" :disabled="busy || !payable || offline"
                 x-text="busy ? 'Mencatat…' : (pending ? 'Coba lagi' : 'Selesaikan pembayaran')"></button>
+        <button class="btn-secondary w-full" type="button" x-show="pending && !busy" @click="checkPayment">Cek status pembayaran</button>
         <a href="{{ route('sales.index') }}" class="btn-secondary w-full" x-show="pending && !busy">Periksa riwayat transaksi</a>
     </form>
 </dialog>

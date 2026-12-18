@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\RepairDeposit;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use Carbon\CarbonImmutable;
@@ -10,6 +11,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -74,7 +76,7 @@ class ReportController extends Controller
         [$merchant, $sales, $period, $from, $to] = $this->selection($request, $dashboard);
 
         // Read all sections from the same snapshot, then release before rendering.
-        $data = DB::transaction(function () use ($merchant, $sales, $period, $from, $dashboard) {
+        $data = DB::transaction(function () use ($merchant, $sales, $period, $from, $to, $dashboard) {
             $completed = (clone $sales)->where('status', 'completed');
             $items = SaleItem::forMerchant($merchant)->whereIn('sale_id', (clone $completed)->select('id'));
 
@@ -117,13 +119,29 @@ class ReportController extends Controller
                 ];
             }
 
-            $groups = $completed->selectRaw('COUNT(*) AS transactions, SUM(total) AS revenue');
-
-            $summary = (clone $groups)->selectRaw('user_id, MAX(id) AS last_sale')->groupBy('user_id');
+            // Revenue is recognized only on completion. A split tender sale
+            // contributes its respective amount to each payment method.
+            $flows = [];
+            $payments = collect();
+            foreach (self::PAYMENTS as $key => $label) {
+                $deposits = RepairDeposit::forMerchant($merchant)->where('payment_method', $key);
+                $tenders = Sale::forMerchant($merchant)->where('payment_method', $key);
+                $flows[$key] = [
+                    'Uang muka diterima' => (clone $deposits)->whereBetween('created_at', [$from, $to->endOfDay()])->sum('amount'),
+                    'Penjualan dan pelunasan' => (clone $tenders)->whereBetween('created_at', [$from, $to->endOfDay()])->sum(DB::raw('total - deposit')),
+                    'Pengembalian uang muka' => (clone $deposits)->whereBetween('refunded_at', [$from, $to->endOfDay()])->sum('amount'),
+                    'Pengembalian penjualan' => (clone $tenders)->whereBetween('refunded_at', [$from, $to->endOfDay()])->sum(DB::raw('total - deposit')),
+                ];
+                $payments[$key] = (clone $completed)
+                    ->where(fn ($q) => $q->where('payment_method', $key)->orWhere('deposit_method', $key))
+                    ->selectRaw('COUNT(*) AS transactions')
+                    ->selectRaw('COALESCE(SUM(CASE WHEN payment_method = ? THEN total - deposit ELSE 0 END + CASE WHEN deposit_method = ? THEN deposit ELSE 0 END), 0) AS revenue', [$key, $key])
+                    ->toBase()->first();
+            }
+            $summary = $completed->selectRaw('COUNT(*) AS transactions, SUM(total) AS revenue, user_id, MAX(id) AS last_sale')->groupBy('user_id');
 
             return $data + [
-                'payments' => $groups->addSelect('payment_method')
-                    ->groupBy('payment_method')->toBase()->get()->keyBy('payment_method'),
+                'payments' => $payments, 'flows' => $flows,
                 'cashiers' => Sale::forMerchant($merchant)
                     ->joinSub($summary, 'summary', 'sales.id', '=', 'summary.last_sale')
                     ->select('sales.cashier_name', 'summary.transactions', 'summary.revenue')
@@ -153,6 +171,9 @@ class ReportController extends Controller
         };
         for ($i = 0; $i < $length; $i++) {
             $date = $hourly ? $from->addHours($i) : $from->addDays($i);
+            if ($date->isFuture()) {
+                break;
+            }
             $points[] = [
                 'amount' => (int) $amounts->get($date->format($hourly ? 'Y-m-d H' : 'Y-m-d'), 0),
                 'title' => $date->format($hourly ? 'H:i' : 'd/m/Y'),
@@ -170,6 +191,10 @@ class ReportController extends Controller
     public function export(Request $request): StreamedResponse
     {
         [$merchant, $sales, , $from, $to] = $this->selection($request, false);
+        if ($from->diffInDays($to) > 366) {
+            throw ValidationException::withMessages(['to' => 'Ekspor maksimal 366 hari.']);
+        }
+        audit('reports.export', ['from' => $from->toDateString(), 'to' => $to->toDateString()]);
         $cost = SaleItem::forMerchant($merchant)->whereColumn('sale_id', 'sales.id')
             ->selectRaw('SUM(quantity * cost)');
         $rows = $sales->select('sales.*')->selectSub($cost, 'item_cost')->oldest()->orderBy('id');
@@ -188,7 +213,7 @@ class ReportController extends Controller
                 $cost = $sale->status === 'completed' ? (int) $sale->item_cost : 0;
                 fputcsv($stream, [
                     $sale->created_at->format('d/m/Y H:i'), $this->cell($sale->number),
-                    $this->cell($sale->cashier_name), self::PAYMENTS[$sale->payment_method],
+                    $this->cell($sale->cashier_name), $sale->paymentLabel(),
                     self::STATUSES[$sale->status], $sale->subtotal, $sale->discount, $sale->total,
                     $sale->status === 'refunded' ? $sale->total : 0,
                     $sale->status === 'cancelled' ? $sale->total : 0,

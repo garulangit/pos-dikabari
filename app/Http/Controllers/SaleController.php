@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\RepairTicket;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Reservations;
 use App\Services\Sales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,14 +23,17 @@ class SaleController extends Controller
     {
         $actor = $request->user();
         $shift = $this->sales->currentShift($actor);
+        $held = Reservations::quantities($actor->merchant_id);
         $products = $shift
             ? Product::forMerchant($actor->merchant_id)
                 ->where('active', true)->where('available', true)->whereNull('archived_at')
                 ->orderBy('name')->get()
                 ->map(fn (Product $product) => $product->only([
                     'id', 'name', 'category', 'price', 'sku', 'barcode', 'description',
-                    'variants', 'modifiers', 'stock', 'track_stock',
+                    'variants', 'modifiers', 'stock', 'track_stock', 'kind', 'flexible_price',
                 ]) + [
+                    'kind_label' => Product::KINDS[$product->kind],
+                    'reserved' => $held[$product->id] ?? 0,
                     'photo' => $product->image ? route('products.image', $product->id) : null,
                     'key' => Sales::catalogKey($product),
                 ])
@@ -36,13 +41,22 @@ class SaleController extends Controller
         $config = [
             'products' => $products,
             'strict' => $actor->merchant->prevent_negative,
+            'account' => [$actor->merchant_id, $actor->id, $actor->session_version],
             'shiftId' => $shift?->id,
             'token' => csrf_token(),
             'uuid' => (string) Str::uuid(),
-            'endpoint' => route('sales.store'),
+            'endpoint' => route('sales.store', [], false),
         ];
 
         return view('sales.pos', compact('shift', 'config'));
+    }
+
+    public function status(Request $request, string $key): JsonResponse
+    {
+        $actor = $request->user();
+        $sale = Sale::forMerchant($actor->merchant_id)->where('user_id', $actor->id)->where('idempotency_key', $key)->first();
+
+        return response()->json(['receipt' => $sale ? route('sales.show', $sale->id, false) : null]);
     }
 
     public function store(Request $request): JsonResponse
@@ -57,9 +71,10 @@ class SaleController extends Controller
             'paid' => ['required_if:payment_method,cash', 'nullable', $integer, 'between:0,999999999999'],
             'qris_confirmed' => ['nullable', 'boolean'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:100'],
-            'items.*' => ['required', 'array:product_id,catalog_key,quantity,variant,modifiers,note'],
+            'items.*' => ['required', 'array:product_id,catalog_key,quantity,variant,modifiers,note,service_price'],
             'items.*.product_id' => ['required', $integer, 'min:1'],
             'items.*.catalog_key' => ['required', 'string', 'size:64'],
+            'items.*.service_price' => ['sometimes', 'required', $integer, 'between:1,999999999'],
             'items.*.quantity' => ['required', $integer, 'between:1,999'],
             'items.*.variant' => ['nullable', $integer, 'between:0,11'],
             'items.*.modifiers' => ['present', 'array', 'list', 'max:96'],
@@ -90,7 +105,7 @@ class SaleController extends Controller
             ->when($request->filled('date'), fn ($q) => $q->whereBetween('created_at', [
                 $request->date('date')->startOfDay(), $request->date('date')->endOfDay(),
             ]))
-            ->when($request->filled('method'), fn ($q) => $q->where('payment_method', $request->input('method')))
+            ->when($request->filled('method'), fn ($q) => $q->where(fn ($methods) => $methods->where('payment_method', $request->input('method'))->orWhere('deposit_method', $request->input('method'))))
             ->when($request->filled('number'), fn ($q) => $q->where('number', 'like', '%'.$request->input('number').'%'))
             ->latest('id')->paginate(20)->withQueryString();
 
@@ -105,12 +120,20 @@ class SaleController extends Controller
             ->with(['items' => fn ($q) => $q->where('merchant_id', $merchant->id)->orderBy('id')])
             ->findOrFail($id);
         $shift = $this->sales->currentShift($actor);
+        $ticketId = $merchant->repairs_enabled && $sale->repair_reference
+            ? RepairTicket::forMerchant($merchant->id)->where('sale_id', $sale->id)->value('id')
+            : null;
         $reversedBy = $sale->refunded_by
             ? User::where('merchant_id', $merchant->id)->whereKey($sale->refunded_by)->value('name')
             : null;
         $status = ['completed' => 'Lunas', 'refunded' => 'Dana dikembalikan', 'cancelled' => 'Dibatalkan'][$sale->status];
-        $method = $sale->payment_method === 'cash' ? 'Tunai' : 'QRIS';
-        $orderType = $sale->order_type === 'dine_in' ? 'Makan di tempat' : 'Bawa pulang';
+        $method = $sale->paymentLabel();
+        $orderType = match (true) {
+            $sale->repair_reference !== null => 'Servis '.$sale->repair_reference,
+            $sale->items->contains(fn ($item) => $item->kind !== 'product') => 'Transaksi langsung',
+            $sale->order_type === 'dine_in' => 'Makan di tempat',
+            default => 'Bawa pulang',
+        };
 
         $lines = [
             '*'.$merchant->name.'*', $merchant->address, $merchant->phone,
@@ -128,6 +151,10 @@ class SaleController extends Controller
             $lines[] = 'Diskon −'.rp($sale->discount);
         }
         $lines[] = '*Total '.rp($sale->total).'*';
+        if ($sale->deposit) {
+            $lines[] = 'Uang muka '.($sale->deposit_method === 'cash' ? 'tunai' : 'QRIS').' '.rp($sale->deposit);
+            $lines[] = 'Pelunasan '.($sale->payment_method === 'cash' ? 'tunai' : 'QRIS').' '.rp($sale->total - $sale->deposit);
+        }
         $lines[] = $method.' · '.$status;
         if ($sale->payment_method === 'cash') {
             $lines[] = 'Tunai '.rp($sale->paid).' · Kembali '.rp($sale->change);
@@ -135,7 +162,7 @@ class SaleController extends Controller
         $lines[] = $merchant->receipt_footer;
         $message = implode("\n", array_filter($lines, fn ($line) => filled($line)));
 
-        return view('sales.show', compact('sale', 'merchant', 'shift', 'status', 'method', 'orderType', 'message', 'reversedBy'));
+        return view('sales.show', compact('sale', 'merchant', 'shift', 'status', 'method', 'orderType', 'message', 'reversedBy', 'ticketId'));
     }
 
     public function reverse(Request $request, int $id): RedirectResponse

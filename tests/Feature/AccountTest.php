@@ -38,26 +38,87 @@ class AccountTest extends TestCase
         Platform::settings()->update(['trial_days' => 7]);
         $this->get('/dashboard')->assertRedirect(route('login'));
         $this->get('/register')->assertOk()->assertSee('7 hari');
-        $registration = ['business_name' => 'Kedai A', 'name' => 'Rani', 'email' => 'Rani@example.test',
+        $registration = ['business_name' => 'Kedai A', 'name' => 'Rani', 'username' => 'Rani', 'phone' => '08123456789',
             'merchant_id' => 500, 'role' => 'superadmin'] + $this->newPassword();
         $this->post('/register', ['password' => '123', 'password_confirmation' => '123'] + $registration)
             ->assertSessionHasErrors('password');
         $this->assertDatabaseCount('merchants', 0);
-        $this->post('/register', $registration)->assertRedirect(route('dashboard'));
+        $this->post('/register', $registration)->assertRedirect(route('login'));
         $owner = User::sole();
+        $this->assertGuest();
+        $login = ['email' => 'Rani', 'password' => $registration['password']];
+        $this->post('/login', $login)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertNull($owner->merchant->trial_ends_at);
+        $this->assertSame('pending', $owner->merchant->status());
+        $this->travel(2)->days();
+        $url = '/admin/merchants/'.$owner->merchant_id;
+        $decision = ['action' => 'trial', 'revision' => AdminController::revision($owner->merchant)];
+        $this->actingAs($this->admin())->post($url, $decision)->assertSessionHasNoErrors();
+        $this->post($url, $decision)->assertSessionHasErrors('revision');
+        $this->post('/logout');
+        $this->post('/login', $login)->assertRedirect(route('dashboard'));
+        $owner->refresh();
         $this->assertAuthenticatedAs($owner);
         $this->assertSame('owner', $owner->role);
-        $this->assertSame('rani@example.test', $owner->email);
+        $this->assertSame('rani', $owner->username);
         $this->assertTrue(Hash::check($registration['password'], $owner->password));
         $this->assertSame('Kedai A', $owner->merchant->name);
         $this->assertTrue($owner->merchant->trial_ends_at->equalTo(now()->addDays(7)));
         $this->get('/dashboard')->assertOk();
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
-        $this->post('/register', ['email' => 'rani@example.test'] + $registration)->assertSessionHasErrors('email');
+        $this->post('/register', ['username' => 'rani'] + $registration)->assertSessionHasErrors('username');
         $this->assertDatabaseCount('merchants', 1);
-        $this->post('/login', $registration)->assertRedirect(route('dashboard'));
+        $this->post('/login', $login)->assertRedirect(route('dashboard'));
         $this->assertAuthenticatedAs($owner);
+    }
+
+    public function test_admin_can_reject_or_activate_paid_without_consuming_a_trial(): void
+    {
+        Platform::settings()->update(['trial_days' => 0]);
+        $registration = ['business_name' => 'Usaha', 'name' => 'Rani', 'phone' => '08123456789'] + $this->newPassword();
+        foreach (['paid', 'rejected'] as $name) {
+            $this->post('/register', ['username' => $name] + $registration)->assertSessionHasNoErrors();
+        }
+        $this->actingAs($this->admin());
+        foreach (['paid' => 'renew', 'rejected' => 'reject'] as $name => $action) {
+            $owner = User::where('username', $name)->sole();
+            $merchant = $owner->merchant;
+            $url = '/admin/merchants/'.$merchant->id;
+            $decision = ['revision' => AdminController::revision($merchant)];
+            $this->post($url, ['action' => 'trial'] + $decision)->assertSessionHasErrors('action');
+            $this->assertFalse($owner->refresh()->active);
+            $this->post($url, ['action' => $action, 'months' => 3, 'amount' => 105000] + $decision)->assertSessionHasNoErrors();
+            $this->assertSame($action === 'renew', $owner->refresh()->active);
+            $this->assertSame($action === 'renew' ? 'active' : 'rejected', $merchant->refresh()->status());
+            $this->assertNull($merchant->trial_ends_at);
+            $this->post($url, ['action' => 'renew', 'months' => 3] + $decision)->assertSessionHasErrors('revision');
+        }
+        $this->assertSame(105000, AuditLog::where('action', 'platform.renew')->sole()->details['amount']);
+    }
+
+    public function test_owner_recovery_requires_confirmation_and_invalidates_existing_sessions(): void
+    {
+        $owner = User::factory()->create(['username' => 'pemilik', 'email' => null]);
+        $password = $this->newPassword()['password'];
+        $this->artisan('owner:reset pemilik')
+            ->expectsConfirmation("Identitas pemilik usaha #{$owner->merchant_id} sudah diverifikasi secara terpisah?", 'yes')
+            ->expectsQuestion('Kata sandi baru', $password)->expectsQuestion('Ulangi kata sandi', $password)
+            ->assertSuccessful();
+        $this->assertSame(2, $owner->refresh()->session_version);
+        $this->post('/login', ['username' => 'PEMILIK', 'password' => $password])->assertRedirect(route('dashboard'));
+        $this->get('/settings?tab=audit')->assertOk()->assertSee('account.manual_reset');
+    }
+
+    public function test_login_returns_local_destination_even_when_proxy_scheme_is_missing(): void
+    {
+        config(['app.url' => 'https://pos.example.test']);
+        $owner = User::factory()->create(['username' => 'pemilik']);
+        $this->postJson('http://pos.example.test/login', ['email' => 'pemilik', 'password' => 'password'])
+            ->assertOk()->assertExactJson(['destination' => '/dashboard']);
+        $this->assertAuthenticatedAs($owner);
+        $this->get('http://pos.example.test/dashboard')->assertOk();
     }
 
     public function test_login_rate_limit_blocks_correction_until_timeout(): void
@@ -139,7 +200,7 @@ class AccountTest extends TestCase
         $foreign = User::factory()->create(['role' => 'cashier']);
         $this->actingAs($owner);
         $this->post('/settings/cashiers', [
-            'name' => 'Ayu', 'email' => 'ayu@example.test', 'role' => 'owner', 'merchant_id' => $foreign->merchant_id,
+            'current_password' => 'password', 'name' => 'Ayu', 'email' => 'ayu@example.test', 'role' => 'owner', 'merchant_id' => $foreign->merchant_id,
         ] + $this->newPassword())->assertSessionHasNoErrors()->assertRedirect(route('settings.index', ['tab' => 'cashiers']));
         $cashier = User::where('email', 'ayu@example.test')->sole();
         $this->assertSame('cashier', $cashier->role);

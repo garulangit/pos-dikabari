@@ -6,11 +6,12 @@
             </div>
             <h1 class="text-2xl font-bold tracking-tight">{{ $admin ? 'Masuk sebagai admin' : 'Selamat datang kembali' }}</h1>
             <p class="mt-1 mb-6 text-sm text-slate-600">{{ $admin ? 'Khusus pengelola platform DIKABARI POS.' : 'Masuk ke akun DIKABARI POS Anda.' }}</p>
-            <form action="{{ route('login.store') }}" method="post" class="space-y-4">
+            <form data-login action="{{ route('login.store', [], false) }}" method="post" class="space-y-4">
                 @csrf
+                <p data-login-error role="alert" class="text-sm text-rose-700" hidden></p>
                 <label class="label">
-                    Email
-                    <input class="input mt-1" type="email" name="email" required value="{{ old('email') }}" placeholder="nama@contoh.id" autocomplete="username" maxlength="254">
+                    Username atau email
+                    <input class="input mt-1" type="text" name="email" required value="{{ old('email') }}" placeholder="Username atau email lama" autocomplete="username" maxlength="254">
                 </label>
                 <div>
                     <div class="flex items-center justify-between gap-2">

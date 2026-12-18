@@ -54,6 +54,16 @@ class SalesTest extends TestCase
         ];
     }
 
+    public function test_cashier_limit_and_status_are_scoped(): void
+    {
+        $order = $this->order($this->open($this->cashier));
+        $this->postJson('/sales', ['discount' => 4000] + $order)->assertUnprocessable();
+        $this->postJson('/sales', $order)->assertOk();
+        $url = '/sales/status/'.$order['idempotency_key'];
+        $this->getJson($url)->assertJsonPath('receipt', '/sales/'.Sale::sole()->id);
+        $this->actingAs(User::factory()->create())->getJson($url)->assertJsonPath('receipt', null);
+    }
+
     private function reversal(Shift $shift): array
     {
         return ['status' => 'refunded', 'reason' => 'Pesanan tertukar', 'shift_id' => $shift->id, 'confirmed' => true];

@@ -27,8 +27,8 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
         });
         Route::get('logo', 'logo')->middleware('access:owner,cashier')->name('logo');
         Route::middleware('access:owner')->group(function () {
-            Route::put('business', 'business')->name('business');
-            Route::post('cashiers', 'createCashier')->name('cashiers.store');
+            Route::put('business', 'business')->middleware('throttle:15,1,business')->name('business');
+            Route::post('cashiers', 'createCashier')->middleware('throttle:10,1,cashiers.store')->name('cashiers.store');
             Route::put('cashiers/{id}', 'updateCashier')->whereNumber('id')->name('cashiers.update');
             Route::put('cashiers/{id}/password', 'cashierPassword')
                 ->whereNumber('id')->middleware('throttle:5,1,security')->name('cashiers.password');

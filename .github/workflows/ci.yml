@@ -12,14 +12,21 @@ jobs:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
-          extensions: gd, pdo_sqlite, sqlite3, mbstring, xml
+          php-version: '8.6'
+          extensions: gd, pdo_sqlite, sqlite3, mbstring, xml, xmlwriter
           coverage: none
+        env:
+          update: 'true'
+      - name: Check PHP runtime and lock file
+        run: |
+          php -r 'echo PHP_VERSION, PHP_EOL; exit(PHP_VERSION_ID >= 80601 && PHP_VERSION_ID < 80700 ? 0 : 1);'
+          composer validate --strict
       - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer check-platform-reqs
       - run: php artisan key:generate
       - run: npm ci
       - run: npm run build
@@ -34,6 +41,7 @@ jobs:
             npx playwright install --with-deps --only-shell chromium
           fi
       - run: npm run test:browser
+      - run: npm run test:repairs
       - run: composer audit --locked
       - run: npm audit --audit-level=high
       - name: Validate deployment configuration

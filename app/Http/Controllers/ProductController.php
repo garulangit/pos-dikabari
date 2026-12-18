@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\MerchantImage;
+use App\Services\Reservations;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class ProductController extends Controller
         $merchantId = $request->user()->merchant_id;
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
+            'kind' => ['nullable', Rule::in(array_keys(Product::KINDS))],
             'category' => ['nullable', 'string', 'max:60'],
             'status' => ['nullable', 'in:active,inactive,unavailable,archived'],
         ]);
@@ -33,6 +35,9 @@ class ProductController extends Controller
             $products->where(function ($query) use ($term) {
                 $query->whereLike('name', $term)->orWhereLike('sku', $term)->orWhereLike('barcode', $term);
             });
+        }
+        if (filled($filters['kind'] ?? null)) {
+            $products->where('kind', $filters['kind']);
         }
         if (filled($filters['category'] ?? null)) {
             $products->where('category', $filters['category']);
@@ -60,7 +65,7 @@ class ProductController extends Controller
     public function image(Request $request, int $id): StreamedResponse
     {
         $product = Product::forMerchant($request->user()->merchant_id)->findOrFail($id);
-        abort_if($request->user()->role === 'cashier' && (! $product->active || $product->archived_at), 404);
+        abort_if($request->user()->role === 'cashier' && (! $product->active || ! $product->available || $product->archived_at), 404);
         abort_unless($product->image && str_starts_with($product->image, "products/{$product->merchant_id}/") && Storage::disk('local')->exists($product->image), 404);
 
         return Storage::disk('local')->response($product->image, 'produk.jpg', [
@@ -94,7 +99,7 @@ class ProductController extends Controller
 
     private function categories(int $merchantId)
     {
-        return Product::forMerchant($merchantId)->distinct()->orderBy('category')->pluck('category');
+        return Product::forMerchant($merchantId)->whereNull('archived_at')->distinct()->orderBy('category')->limit(200)->pluck('category');
     }
 
     public function store(Request $request): RedirectResponse
@@ -121,12 +126,26 @@ class ProductController extends Controller
                 $row = $creating ? new Product(['merchant_id' => $merchantId])
                     : Product::forMerchant($merchantId)->whereNull('archived_at')->lockForUpdate()->findOrFail($product->id);
 
+                if (! $creating && $request->has('revision') && $request->input('revision') !== $row->revision()) {
+                    throw ValidationException::withMessages(['revision' => 'Item telah diubah. Muat ulang sebelum menyimpan.']);
+                }
+                // Even with zero stock a prior tracked sale can be refunded later.
+                if (! $creating && $row->kind !== 'service' && $data['kind'] === 'service'
+                    && ($row->stock !== 0 || $row->movements()->where('merchant_id', $merchantId)->exists())) {
+                    throw ValidationException::withMessages(['kind' => 'Barang dengan riwayat stok tidak dapat diubah menjadi jasa. Buat jasa baru.']);
+                }
                 $obsolete = null;
                 if ($photo || $request->boolean('remove_image')) {
                     $obsolete = $row->image;
                     $row->image = $photo;
                 }
+                if (! $creating && $row->track_stock && ! $data['track_stock'] && $row->stock !== 0) {
+                    throw ValidationException::withMessages(['track_stock' => 'Sesuaikan stok menjadi nol sebelum menonaktifkan pelacakan.']);
+                }
                 $row->fill($data);
+                if (! $creating && $row->isDirty(['active', 'available', 'name', 'price', 'track_stock', 'kind', 'variants', 'modifiers', 'flexible_price']) && isset(Reservations::quantities($merchantId)[$row->id])) {
+                    throw ValidationException::withMessages(['price' => 'Item masih terikat penawaran servis yang disetujui.']);
+                }
                 // Editing metadata never overwrites stock changed by a concurrent sale.
                 if ($creating) {
                     $row->stock = $row->track_stock ? $request->integer('stock') : 0;
@@ -156,7 +175,7 @@ class ProductController extends Controller
             Storage::disk('local')->delete($obsolete);
         }
 
-        return to_route('products.index')->with('success', 'Produk berhasil disimpan.');
+        return to_route('products.index')->with('success', 'Item berhasil disimpan.');
     }
 
     private function validated(Request $request, Product $product): array
@@ -167,6 +186,8 @@ class ProductController extends Controller
         }
         $unique = fn (string $field) => Rule::unique('products', $field)->where('merchant_id', $merchantId)->ignore($product);
         $data = $request->validate([
+            'kind' => ['sometimes', 'required', Rule::in(array_keys(Product::KINDS))],
+            'flexible_price' => ['sometimes', 'boolean'],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
             'image' => ['nullable', 'file', 'max:2048', 'mimes:jpeg,jpg,png,webp', 'dimensions:max_width=3000,max_height=3000'],
@@ -178,7 +199,7 @@ class ProductController extends Controller
             'barcode' => ['nullable', 'string', 'max:60', $unique('barcode')],
             'active' => ['required', 'boolean'],
             'available' => ['required', 'boolean'],
-            'track_stock' => ['required', 'boolean'],
+            'track_stock' => [Rule::requiredIf($request->input('kind', $product->kind) !== 'service'), 'boolean'],
             'low_stock_threshold' => ['nullable', 'integer', 'between:0,999999999'],
             'stock' => [$product->exists ? 'prohibited' : 'nullable', 'integer', 'between:0,999999999'],
             'variants' => ['sometimes', 'array', 'list', 'max:12'],
@@ -204,10 +225,20 @@ class ProductController extends Controller
             'variants.*.price.*' => 'Isi tambahan harga varian antara Rp0 dan Rp9.999.999.',
             'modifiers.*.options.*.price.*' => 'Isi tambahan harga pilihan antara Rp0 dan Rp9.999.999.',
         ], [
-            'name' => 'nama produk', 'category' => 'kategori', 'price' => 'harga jual', 'cost' => 'harga modal',
+            'kind' => 'jenis item', 'name' => 'nama produk', 'category' => 'kategori', 'price' => 'harga jual', 'cost' => 'harga modal',
             'stock' => 'stok awal', 'low_stock_threshold' => 'batas stok menipis', 'description' => 'deskripsi',
         ]);
 
+        $data['kind'] ??= $product->kind;
+        if ($data['kind'] === 'service') {
+            if ($request->boolean('track_stock') || $request->integer('stock') !== 0) {
+                throw ValidationException::withMessages(['track_stock' => 'Jasa tidak dapat memiliki stok.']);
+            }
+            $data['track_stock'] = false;
+        } elseif ($request->boolean('flexible_price')) {
+            throw ValidationException::withMessages(['flexible_price' => 'Hanya harga jasa yang dapat disesuaikan di kasir.']);
+        }
+        $data['flexible_price'] = $request->boolean('flexible_price');
         unset($data['stock'], $data['image'], $data['remove_image']);
         $data['low_stock_threshold'] ??= $product->low_stock_threshold ?? 5;
         $normalize = static fn (array $option) => ['name' => $option['name'], 'price' => (int) $option['price']];
@@ -238,12 +269,15 @@ class ProductController extends Controller
     {
         DB::transaction(function () use ($request, $id, $archived) {
             $product = Product::forMerchant($request->user()->merchant_id)->lockForUpdate()->findOrFail($id);
+            if ($archived && isset(Reservations::quantities($request->user()->merchant_id)[$id])) {
+                throw ValidationException::withMessages(['product' => 'Item masih dipesan untuk servis.']);
+            }
             if ((bool) $product->archived_at !== $archived) {
                 $product->update(['archived_at' => $archived ? now() : null]);
                 audit($archived ? 'product.archived' : 'product.restored', ['product_id' => $id]);
             }
         }, 3);
 
-        return to_route('products.index')->with('success', $archived ? 'Produk diarsipkan.' : 'Produk dipulihkan.');
+        return to_route('products.index')->with('success', $archived ? 'Item diarsipkan.' : 'Item dipulihkan.');
     }
 }

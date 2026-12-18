@@ -1,72 +1,41 @@
-# Serah terima ke Muse — DIKABARI POS 1.0.0
+# Serah terima staging untuk Muse
 
-**Target uji** adalah `staging.dikabari.my.id`. Belum ada pemasangan ke VPS, perubahan DNS, penerbitan sertifikat, atau persetujuan rilis produksi dari pekerjaan pengembangan ini. Muse menyiapkan infrastruktur, menguji keamanan dan beban, lalu melaporkan bukti ke pemilik. Persetujuan eksplisit pemilik diperlukan sebelum produksi.
+Gunakan daftar ini sesudah [pengujian otomatis](TESTING.md) dan sebelum keputusan produksi. Kotak kosong menandakan langkah yang perlu dibuktikan pada lingkungan sasaran. Contoh host `staging.dikabari.my.id` belum diverifikasi daring. Dokumen ini tidak memberikan izin mengubah DNS, mengirim pesan ke pelanggan atau merilis ke produksi.
 
 ## Persiapan dan peluncuran
 
-1. Catat revisi yang diuji. Siapkan Linux, Docker dengan Compose v2 dan BuildKit, OpenSSL, curl, SSD lokal dan akses log privat. Sebagai titik awal uji kapasitas sediakan 2 vCPU, RAM 2 GB dan ruang 20 GB atau lebih sesuai data. Arahkan DNS staging ke mesin uji. Buka hanya akses administrasi terbatas, TCP 80/443 dan opsional UDP 443. Jangan mengekspos port 8080 maupun 2019.
-2. Ikuti [panduan rilis](DEPLOYMENT.md) untuk membuat `.env.staging` dengan izin 0600 dan `APP_KEY` khusus yang acak. Gunakan `APP_ENV=staging`, `APP_URL=https://staging.dikabari.my.id`, `SITE_ADDRESSES=staging.dikabari.my.id`, `RELEASE=1.0.0-rc1` dan `VOLUME_SET=v1`. Kosongkan `ADMIN_URL` dan `LANDING_URL` karena staging satu host. Atur email kontak, SMTP khusus uji, TLS, dan pengirim. Produksi menggunakan konfigurasi, proyek Compose, kunci, basis data, sertifikat dan unggahan terpisah.
-3. Jalankan perintah dari akar rilis. Isi variabel shell `ADMIN_EMAIL` dengan alamat operator uji, lalu masukkan kata sandi unik melalui prompt tersembunyi saat pembuatan superadmin. Gunakan akun ini hanya pada staging. Jangan memuat data demo atau data nyata pedagang.
+- [ ] Catat SHA, ID image aplikasi dan Caddy, waktu uji, lingkungan, perangkat dan operator. Gunakan infrastruktur, kunci, DNS, SMTP uji, akun dan penyimpanan khusus staging. Jangan menyalin data produksi. Daftarkan toko fiktif melalui UI.
+- [ ] Ikuti [panduan rilis](DEPLOYMENT.md) untuk konfigurasi, build, verifikasi image, migrasi, superadmin dan pemeriksaan layanan. Untuk pembaruan, jalankan [prosedur cadangan](BACKUP-RESTORE.md) dan simpan hasil rekonsiliasi sebelum migrasi.
+- [ ] Periksa sertifikat, pengalihan HTTP ke HTTPS, halaman utama, aset, `/login`, `/admin` dan `/up`. Database baru memiliki harga awal Rp35.000 per bulan dan masa uji 14 hari sesuai [migrasi platform](../database/migrations/0001_01_01_000000_create_users_table.php). Untuk instalasi lama, cocokkan harga dan masa uji dengan nilai sebelum migrasi.
 
-```sh
-scripts/compose staging config --quiet
-scripts/compose staging pull caddy
-scripts/compose staging build --pull app
-scripts/verify-image.sh dikabari-staging:1.0.0-rc1
-scripts/compose staging run --rm --no-deps app php artisan migrate --force
-scripts/compose staging run --rm --no-deps app php artisan migrate:status
-scripts/compose staging run --rm --no-deps app php artisan admin:create "$ADMIN_EMAIL"
-scripts/compose staging up -d --no-build --wait --wait-timeout 120
-scripts/compose staging ps
-curl -fsS -H 'Accept: application/json' https://staging.dikabari.my.id/up
-```
+## Alur toko dan kasir
 
-Pastikan kedua layanan sehat, semua migrasi tercatat, dan endpoint memberi HTTP 200 dengan status `up`. Periksa sertifikat, pengalihan HTTP ke HTTPS, halaman utama dan aset. Masuk via `/login`, lalu verifikasi `/admin`, harga awal Rp35.000 per bulan dan masa uji coba awal 14 hari.
+Bandingkan dengan [katalog antarmuka](FEATURES.md). Pisahkan produk untuk uji opsi dan koreksi dari produk acuan berikut agar saldo bisa dihitung ulang.
 
-## Daftar uji fungsional
+- [ ] Buat dua usaha fiktif dengan pemilik berbeda, masing-masing dengan kasir sendiri. Periksa logo, alamat, kontak, footer struk, status, penggantian kata sandi dan email pemulihan hingga tautan terpakai atau kedaluwarsa.
+- [ ] Uji varian dan tambahan, stok masuk, koreksi, ambang rendah, pencegahan stok negatif, foto privat dan arsip. Untuk uji saldo buat produk acuan tanpa opsi, harga Rp15.000, modal Rp6.000 dan stok 10. Mulai dengan periode laporan tanpa transaksi lain.
+- [ ] Buka sif kasir dengan kas awal Rp100.000. Jual dua unit produk acuan dengan diskon Rp2.000 dan terima Rp50.000. Pastikan total Rp28.000, kembalian Rp22.000, stok 8, HPP Rp12.000 dan laba kotor Rp16.000.
+- [ ] Jual satu unit Rp15.000 via QRIS manual. Verifikasi konfirmasi wajib, stok 7 dan saldo tunai tetap Rp128.000. Cetak ulang struk 58 dan 80 mm di perangkat sasaran. Tinjau isi pesan WhatsApp tanpa mengirim ke pelanggan.
+- [ ] Tutup sif dengan Rp127.000 aktual. Pastikan selisih minus Rp1.000. Dari sif aktif pemilik dengan saldo awal yang cukup, kembalikan transaksi tunai pertama. Stok menjadi 9, sif kasir tetap tertutup dan kas pemilik turun Rp28.000. Pada laporan tanggal asli tersisa omzet Rp15.000, HPP Rp6.000 dan laba kotor Rp9.000.
+- [ ] Ulangi permintaan identik setelah gangguan koneksi. Periksa pencatatan tunggal per penjualan atau pengembalian serta satu mutasi stok per baris yang dilacak untuk tiap operasi. Uji pembatalan terpisah dan pengembalian lintas hari. Cocokkan CSV, ringkasan, penjualan per kasir, metode pembayaran dan audit.
+- [ ] Uji perpanjangan, kedaluwarsa, penangguhan, aktivasi ulang serta perubahan harga dan masa uji. Periksa batas akses selama tiap perubahan.
+- [ ] Uji ponsel, tablet, desktop dan instalasi PWA. Putuskan koneksi ketika membayar. Pastikan pembayaran memerlukan koneksi. Saat tersambung kembali, periksa dahulu riwayat untuk memastikan apakah server sudah memproses transaksi.
 
-- [ ] Buat dua usaha fiktif dengan pemilik berbeda, masing-masing dengan akun kasir sendiri. Periksa logo, alamat, kontak, footer struk, status dan perubahan kata sandi. Uji email pemulihan hingga tautan terpakai dan kedaluwarsa.
-- [ ] Buat produk seharga Rp15.000, modal Rp6.000 dan stok 10. Masukkan varian serta tambahan. Uji harga berbeda, stok masuk, koreksi, ambang rendah, batas stok negatif, foto privat dan arsip.
-- [ ] Buka sif tunai Rp100.000. Jual dua unit tanpa tambahan dengan diskon Rp2.000 dan bayar Rp50.000. Pastikan nilai transaksi Rp28.000, kembalian Rp22.000, stok 8, HPP Rp12.000 dan laba kotor Rp16.000.
-- [ ] Jual satu unit Rp15.000 via QRIS manual. Periksa sistem menolak tanpa konfirmasi dan saldo fisik tetap Rp128.000. Cetak ulang struk 58 dan 80 mm di perangkat sasaran. Periksa isi berbagi WhatsApp sebelum mengirim.
-- [ ] Tutup sif tadi dengan Rp127.000 aktual. Periksa selisih minus Rp1.000. Dari sif aktif pemilik yang berbeda dengan saldo awal cukup, kembalikan transaksi tunai pertama. Stok menjadi 9. Sif lama tetap tertutup dan kas sif pemilik turun Rp28.000. Pada laporan tanggal asli tersisa omzet Rp15.000, HPP Rp6.000, laba kotor Rp9.000.
-- [ ] Ulangi permintaan yang sama setelah gangguan koneksi. Periksa hanya ada satu penjualan atau satu pengembalian dan satu mutasi stok per baris. Coba pembatalan penjualan terpisah dan pengembalian lintas hari. Cocokkan CSV, ringkasan, penjualan per kasir, metode pembayaran dan riwayat audit.
-- [ ] Uji perpanjangan, kedaluwarsa, penangguhan, aktivasi ulang, harga serta masa uji coba baru. Pastikan perubahan tidak membuka akses antarusaha.
-- [ ] Coba tampilan ponsel, tablet, desktop, pemasangan PWA dan printer fisik. Putuskan jaringan saat membayar. Pastikan penjualan tidak difinalisasi secara luring. Periksa ulang riwayat setelah tersambung.
+## Servis dan portal pelanggan
 
-## Keamanan dan kinerja
+- [ ] Verifikasi toko lama tetap menonaktifkan servis setelah migrasi pertama fitur ini. Aktifkan untuk satu toko. Atur alamat pelacakan, label, teknisi, garansi dan isian tambahan. Pastikan toko lain tidak ikut berubah.
+- [ ] Jalankan [contoh servis TV](SERVIS.md) pada dua perangkat. Gunakan nomor uji, cetak nota dan pindai QR. Coba pencarian manual melalui nomor dan empat digit terakhir. Bandingkan hasilnya dengan catatan publik di tautan pelacakan. Pastikan QR tidak memberikan akses mengambil keputusan.
+- [ ] Revisi penawaran saat tautan lama masih terbuka. Coba menolak, menyetujui dan mengirim ulang keputusan pada kasus terpisah. Pastikan hanya revisi terkini yang belum kedaluwarsa dapat ditanggapi sekali. Uji kegagalan akses saat toko ditangguhkan.
+- [ ] Periksa pembayaran uang muka lintas sif, kombinasi QRIS dan tunai, pengembalian uang muka sebelum pembatalan, pelunasan, pengembalian penuh, stok suku cadang dan garansi setelah serah terima. Cocokkan saldo sif penerima dengan mutasi fisik serta omzet pada saat transaksi diselesaikan.
 
-- [ ] Pastikan debug dan akun demo tidak aktif. Periksa cookie Secure, HttpOnly dan SameSite, proteksi CSRF, pembatasan login, penolakan kata sandi salah, sesi yang dicabut dan pembatalan tautan pemulihan yang telah digunakan.
-- [ ] Pastikan pemilik tidak dapat membaca atau mengubah data usaha lain melalui URL, unggahan, unduhan, laporan atau tindakan kasir. Periksa respons kasir tidak memuat harga modal. Pastikan superadmin tidak dapat melihat laporan usaha.
-- [ ] Uji penolakan unggahan yang bukan gambar, gambar terlalu besar dan tampilan aman teks bebas pada struk serta CSV. Periksa log dan cache PWA tidak menyimpan data sensitif. Verifikasi host admin terpisah di lingkungan uji ekuivalen sebelum rilis produksi.
-- [ ] Jalankan dua kasir bersamaan pada stok terakhir. Pastikan stok, uang, riwayat dan laporan konsisten. Ukur waktu respons persentil 95, permintaan gagal, penggunaan RAM, ruang disk dan pertumbuhan WAL pada volume data sasaran. Catat kapasitas aktual.
-- [ ] Uji restart kontainer, pemulihan cadangan, rollback dan pemantauan layanan. Simpan bukti tersensor tanpa data pelanggan, token atau kata sandi.
+## Keamanan, kapasitas dan pemulihan
 
-## Cadangan, pemulihan dan rollback
+- [ ] Ikuti [batas keamanan](SECURITY.md). Periksa debug nonaktif, ketiadaan akun demo, cookie Secure, HttpOnly dan SameSite, CSRF, pembatasan login dan pencarian tiket, pencabutan sesi, serta masa berlaku reset. Uji host admin terpisah pada lingkungan setara sebelum rilis dengan beberapa host.
+- [ ] Pastikan data toko lain tidak dapat diakses melalui URL, unggahan, laporan atau aksi pengguna. Periksa respons kasir tidak memuat harga modal dan superadmin tidak dapat melihat laporan usaha. Portal publik harus melindungi nomor telepon lengkap, catatan internal, nomor seri, teknisi dan foto perangkat.
+- [ ] Uji penolakan unggahan tak valid atau terlalu besar dan keamanan teks bebas pada struk serta CSV. Periksa header, log aplikasi dan proksi, termasuk URL pelanggan dan reset. [Cache PWA](../public/sw.js) hanya boleh berisi aset statis yang diizinkan.
+- [ ] Uji dua kasir pada stok terakhir. Catat konsistensi stok, uang dan laporan, waktu respons persentil 95, permintaan gagal, penggunaan RAM, ruang disk dan pertumbuhan WAL pada volume sasaran.
+- [ ] Uji restart, pemantauan, pemulihan arsip staging dari luar server ke volume baru dan rollback. Catat waktu henti, waktu pemulihan, transaksi terakhir dan hasil rekonsiliasi tiket, keputusan, uang muka, stok, unggahan serta kas. Simpan volume lama hingga pemeriksaan selesai.
 
-Ikuti [prosedur lengkap](BACKUP-RESTORE.md) sebelum setiap migrasi. Hentikan Caddy dan aplikasi, buat arsip di media privat, verifikasi hash dan enkripsi salinan di luar server. Contoh singkat ini mengasumsikan variabel `ARCHIVE` menunjuk nama baru di lokasi privat.
+## Keputusan rilis
 
-```sh
-umask 077
-scripts/compose staging stop caddy app
-scripts/compose staging run --rm -T --no-deps app pos-backup > "$ARCHIVE"
-tar -tzf "$ARCHIVE" > /dev/null
-sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
-```
-
-Jangan lanjut bila salah satu perintah gagal. Untuk latihan pemulihan catat nama pasangan volume lama lalu ubah `VOLUME_SET` di `.env.staging` ke nama baru yang kosong. Gunakan arsip tepercaya dan image rilis yang cocok.
-
-```sh
-sha256sum -c "$ARCHIVE.sha256"
-scripts/compose staging run --rm -T --no-deps app pos-restore < "$ARCHIVE"
-scripts/compose staging run --rm --no-deps app php artisan migrate:status
-scripts/compose staging up -d --no-build --wait --wait-timeout 120
-```
-
-Periksa kesehatan, jumlah transaksi, foto, stok dan saldo. Bila gagal, hentikan layanan, kembalikan image dan konfigurasi sebelumnya serta pasangan volume asli yang kompatibel. Jika skema berubah, pulihkan arsip sebelum migrasi ke volume kosong lain. Rekonsiliasi transaksi sesudah waktu snapshot sebelum menerima penjualan. Hindari penghapusan volume.
-
-## Batasan dan keputusan rilis
-
-SQLite WAL memerlukan disk lokal dan satu penulis pada satu waktu. Cadangan terkoordinasi memerlukan waktu henti. Penggantian kontainer dapat mengakhiri sesi. Pembayaran QRIS dan langganan dicatat manual. Pembatalan serta pengembalian penuh memerlukan sif pemilik. Stok dihitung per produk. Penjualan memerlukan jaringan. Laba kotor belum mencakup biaya operasional. Dokumen hukum memerlukan tinjauan pemilik.
-
-Catat hasil, versi image, waktu pemulihan, batas beban, temuan keamanan dan keputusan pemilik. Pengujian lokal kontainer tidak memverifikasi DNS publik, HTTPS ACME nyata, pengiriman SMTP, pencetakan fisik, penyimpanan di luar server maupun kapasitas VPS.
+Laporkan hasil per langkah, bukti tersensor, pemeriksaan yang belum berjalan, dampak kegagalan dan penanggung jawab perbaikan. Jangan lampirkan data pelanggan, token, QR aktif, berkas lingkungan atau log mentah. Pemilik perlu meninjau draf hukum, batas beban, waktu henti, retensi data, toleransi kehilangan transaksi dan kesiapan operator sebelum memberi persetujuan produksi.

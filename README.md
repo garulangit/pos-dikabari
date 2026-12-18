@@ -1,72 +1,104 @@
 # DIKABARI POS
 
-**Kasir simpel. Bisnis terkendali.**
+Aplikasi kasir web berbahasa Indonesia untuk usaha kuliner, toko, dan bengkel. Satu instalasi melayani banyak usaha. Setiap pemilik mengatur katalog, stok, karyawan dan layanan servis tokonya sendiri. Kasir dapat bekerja dari komputer, tablet atau ponsel.
 
-DIKABARI POS adalah aplikasi kasir berbasis web untuk kedai kopi, gerai minuman, dan usaha kuliner kecil. Kasir bisa mencatat pesanan dari ponsel atau tablet. Pemilik bisa memantau stok, mencocokkan uang di laci, dan melihat laba kotor. Satu instalasi dapat melayani banyak usaha dengan data dan hak akses terpisah.
+[**Lihat semua layar**](docs/FEATURES.md) · [**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan perubahan**](CHANGELOG.md)
 
-[**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Galeri 13 layar**](docs/GALERI.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan versi**](CHANGELOG.md)
+> **Kandidat 1.0.1** dari `upgrade/php-8.6` menggunakan PHP 8.6.1 dan mencakup modul servis dari `feature/servis`. Pemilik mengaktifkan servis per toko. Lihat [perubahan, migrasi dan verifikasi 1.0.1](docs/RELEASE-1.0.1.md). Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
 
-![Layar kasir Kedai Sore dengan katalog bergambar, pilihan makan di tempat atau bawa pulang, dan rincian pesanan](public/previews/pos.webp)
+## Feature Showcase
 
-> **Versi 1.0.0 · Kandidat staging**
-> Data Kedai Sore dalam gambar bersifat fiktif. Rilis produksi menunggu [verifikasi Muse](docs/STAGING-HANDOFF.md), peninjauan dokumen hukum, dan persetujuan pemilik.
+### Kasir dan pembayaran
 
-## Mulai sesuai peran
+Buka sif, cari nama atau SKU, lalu pilih varian dan tambahan. Pemindai kode batang dapat dipakai bila mengisi kolom pencarian dan mengirim Enter. Kasir menerima tunai atau QRIS dengan konfirmasi manual. Struk bisa dicetak pada kertas 58 atau 80 mm dan dibagikan melalui WhatsApp.
 
-| Saya ingin | Panduan |
+![Kasir Kedai Sore dengan katalog bergambar dan pesanan](docs/screenshots/kasir/desktop.webp)
+
+| 1. Pilih ukuran dan tambahan | 2. Periksa pesanan | 3. Hitung kembalian |
+| --- | --- | --- |
+| ![Varian dan tambahan](docs/screenshots/kasir/pilihan.webp) | ![Keranjang di ponsel](docs/screenshots/kasir/keranjang.webp) | ![Pembayaran tunai](docs/screenshots/kasir/tunai.webp) |
+
+[Ikuti contoh pesanan Rp25.000](docs/PANDUAN-PENGGUNA.md#contoh-pesanan) · [Lihat kondisi koneksi terputus](docs/FEATURES.md#pembayaran-dan-gangguan-koneksi)
+
+### Ringkasan dan laporan
+
+Pemilik memantau omzet, transaksi terakhir dan stok menipis. Laporan menghitung laba kotor sebelum biaya operasional dan menyediakan ekspor CSV. [Telusuri laporan per periode](docs/FEATURES.md#laporan).
+
+| Ringkasan pemilik | Laporan |
 | --- | --- |
-| Membuka usaha dan menambahkan produk pertama | [Pengaturan usaha, produk, dan akun kasir](docs/PANDUAN-PENGGUNA.md#siapkan-usaha) |
-| Menerima pesanan dan menutup sif | [Buka sif](docs/PANDUAN-PENGGUNA.md#buka-sif) · [Pembayaran](docs/PANDUAN-PENGGUNA.md#terima-pembayaran) · [Tutup sif](docs/PANDUAN-PENGGUNA.md#tutup-sif) |
-| Memeriksa hasil penjualan | [Stok dan laporan](docs/PANDUAN-PENGGUNA.md#stok-dan-laporan) · [Koreksi transaksi](docs/PANDUAN-PENGGUNA.md#koreksi-transaksi) |
-| Mengelola masa aktif usaha | [Langganan dan akses superadmin](docs/PANDUAN-PENGGUNA.md#kelola-langganan) |
-| Mengubah kode atau memperbaiki masalah | [Panduan agen](AGENTS.md) · [Peta kode dan diagnosis](docs/PENGEMBANGAN.md) · [Pengujian](docs/TESTING.md) |
+| ![Grafik dan menu terlaris](docs/screenshots/pemilik/ringkasan.webp) | ![Omzet dan laba kotor](docs/screenshots/pemilik/laporan.webp) |
 
-## Contoh penjualan dari ponsel
+### Katalog dan stok
 
-| 1. Pilih menu | 2. Atur pesanan | 3. Hitung kembalian |
-| :---: | :---: | :---: |
-| ![Katalog di ponsel](docs/screenshots/kasir-ponsel.png) | ![Kopi susu ukuran besar dengan boba](docs/screenshots/pilihan.png) | ![Pembayaran Rp50.000 dengan kembalian Rp25.000](docs/screenshots/tunai.png) |
+Produk, jasa dan suku cadang berada dalam satu katalog. Jasa langsung dapat dijual tanpa tiket. Untuk barang dengan pelacakan stok, pemilik dapat mencatat barang masuk, koreksi dan ambang stok menipis. [Lihat formulir setiap jenis item](docs/FEATURES.md#produk-dan-jasa).
 
-Es Kopi Susu seharga Rp18.000 ditambah ukuran besar Rp5.000 dan boba Rp3.000 menjadi Rp26.000. Setelah diskon Rp1.000, pelanggan membayar **Rp25.000**. Jika pelanggan menyerahkan Rp50.000, kasir mengembalikan Rp25.000.
+| Katalog | Riwayat persediaan |
+| --- | --- |
+| ![Produk, jasa dan suku cadang](docs/screenshots/pemilik/katalog.webp) | ![Mutasi stok per barang](docs/screenshots/pemilik/persediaan-riwayat.webp) |
 
-Stok berkurang satu gelas. Dengan modal Rp7.000, laba kotor bertambah Rp18.000. Jika pelanggan membayar lewat QRIS, kasir harus memeriksa mutasi di aplikasi penyedia sebelum mengonfirmasi. Uang di laci tetap sama.
+### Transaksi dan sif
 
-[Periksa contoh struk dan saldo sif](docs/GALERI.md#struk-dan-saldo-sif) · [Coba langkah lengkap](docs/PANDUAN-PENGGUNA.md#contoh-pesanan)
+Kasir memeriksa struk dan sif sendiri. Pemilik dapat menelusuri transaksi seluruh toko dan mencatat [koreksi penuh](docs/PANDUAN-PENGGUNA.md#koreksi-transaksi). Saat tutup sif, petugas membandingkan uang fisik dengan saldo tunai yang diharapkan.
 
-## Ringkasan usaha
+| Riwayat transaksi | Rekonsiliasi sif |
+| --- | --- |
+| ![Pencarian penjualan dan akses struk](docs/screenshots/kasir/riwayat.webp) | ![Pemeriksaan kas akhir](docs/screenshots/kasir/rekonsiliasi.webp) |
 
-![Dasbor pemilik dengan tren omzet harian, transaksi terakhir, menu terlaris, dan peringatan stok](public/previews/dashboard.webp)
+### Servis dan pelacakan pelanggan
 
-- **Pemilik** mengelola katalog, harga modal, stok, akun kasir, laporan harian hingga rentang khusus, ekspor CSV, serta pengembalian penuh yang tercatat.
-- **Kasir** mengelola sif dan penjualannya sendiri, menghitung kembalian, mencetak ulang struk 58 atau 80 mm, dan membagikan struk lewat WhatsApp.
-- **Superadmin** mengatur tarif, masa uji coba, aktivasi, perpanjangan manual, dan penangguhan. Tarif awal Rp35.000 per bulan dengan uji coba 14 hari.
+Aktifkan **Pengaturan → Servis** untuk barang titipan. Petugas menerima perangkat, mencetak nota QR, meminta persetujuan biaya, mencatat uang muka, lalu melunasi tiket dan menyerahkan barang. [Ikuti alur servis](docs/SERVIS.md).
 
-Aplikasi dapat dipasang sebagai PWA melalui peramban yang mendukung. Penyelesaian transaksi memerlukan koneksi aktif. Versi ini melacak stok per produk dan melaporkan laba kotor sebelum biaya operasional.
+![Ringkasan pekerjaan, tagihan dan antrean servis](docs/screenshots/servis/ringkasan.webp)
+
+Pelanggan membuka `/cek/{slug}` milik toko tanpa akun. Masukkan nomor tiket dan empat digit terakhir WhatsApp untuk melihat status. Toko bisa menamai ulang empat tahap. Pelanggan menyetujui atau menolak biaya lewat tautan tersendiri.
+
+| Status pelanggan | Penawaran | Serah terima |
+| --- | --- | --- |
+| ![Empat tahap servis](docs/screenshots/servis/pelacakan.webp) | ![Keputusan atas penawaran](docs/screenshots/servis/penawaran.webp) | ![Status selesai dan garansi](docs/screenshots/servis/garansi-ponsel.webp) |
+
+### Pendaftaran, pengaturan dan administrasi
+
+[Daftarkan usaha](docs/FEATURES.md#akses-publik-dan-akun), sesuaikan struk, lalu tambahkan akun kasir. Superadmin mengatur tarif, masa uji coba dan perpanjangan manual. Nilai awal Rp35.000 per bulan dengan uji coba 14 hari.
+
+| Halaman publik | Pengaturan usaha | Panel superadmin |
+| --- | --- | --- |
+| ![Beranda publik](docs/screenshots/publik/beranda.webp) | ![Identitas toko dan kebijakan stok](docs/screenshots/pengaturan/usaha.webp) | ![Daftar usaha dan pengaturan paket](docs/screenshots/admin/usaha.webp) |
+
+Seluruh gambar berasal dari aplikasi lokal dengan data fiktif. [Katalog fitur](docs/FEATURES.md) mencakup formulir, tabel, cetak, kesalahan dan tampilan responsif. Aplikasi menyediakan tema terang. PWA menyimpan aset statis dan memerlukan koneksi saat bertransaksi.
 
 ## Instalasi lokal
 
-Gunakan PHP 8.4 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
+Gunakan PHP 8.6.1 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, OpenSSL, XML, XMLWriter, DOM, ctype, curl dan ZIP. Siapkan Composer 2, Node.js 24, npm dan disk lokal yang mendukung penguncian SQLite.
 
 Untuk salinan baru, gunakan akun GitHub yang memiliki akses ke repositori privat ini.
 
 ```sh
-git clone https://github.com/garulangit/pos-dikabari.git
+git clone --branch upgrade/php-8.6 https://github.com/garulangit/pos-dikabari.git
 cd pos-dikabari
 ```
 
-Jika sudah berada di checkout cloud yang disiapkan, gunakan direktori yang ada. Aktifkan PHP dan Composer dengan `source /workspace/runtime/env` bila berkas tersebut tersedia.
+Jika sudah berada di checkout cloud yang disiapkan, gunakan direktori yang ada. Aktifkan PHP dan Composer dengan `source /workspace/runtime/env` bila berkas tersebut tersedia. Periksa `php --version` dan `composer --version` agar keduanya memakai PHP yang sama. Docker memakai 8.6.1 dan CI menerima pembaruan patch pada seri 8.6 mulai dari 8.6.1.
 
 Jalankan langkah berikut sekali pada instalasi baru. Pertahankan berkas `.env`, kunci aplikasi, dan database yang sudah dipakai.
 
 ```sh
 cp .env.example .env
 composer install --prefer-dist --no-interaction
+composer check-platform-reqs
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
 npm ci
 npm run build
 ```
+
+### Memperbarui instalasi lokal
+
+Setelah beralih ke `upgrade/php-8.6`, aktifkan PHP 8.6.1 sebelum menjalankan `composer install` dan `composer check-platform-reqs`. Peningkatan PHP dari `feature/servis` tidak menambahkan migrasi.
+
+Jika versi sebelumnya belum memuat modul servis, cadangkan database dan unggahan. Periksa `php artisan migrate:status` dan jalankan `php artisan migrate` untuk menerapkan migrasi tertunda. Migrasi katalog menetapkan jenis `product` untuk produk dan baris penjualan lama. Modul servis awalnya nonaktif untuk semua toko.
+
+Bangun kembali aset dengan `npm ci` dan `npm run build`, lalu mulai ulang server lokal agar memakai PHP yang baru.
 
 ### Data demo opsional
 
@@ -88,17 +120,16 @@ Buka alamat yang ditampilkan di terminal. Masuk melalui `/login` atau buat usaha
 
 Konfigurasikan `SUPPORT_EMAIL` agar tombol kontak pengelola muncul. Pemulihan kata sandi melalui email memerlukan SMTP. Konfigurasi bawaan lokal tidak mengirim email keluar.
 
-## Pengembangan dan pengoperasian
+## Peta dokumentasi
 
-Satu aplikasi Laravel 13 menggunakan Blade, Livewire 4, Alpine.js, Tailwind CSS 4, dan SQLite WAL. Docker Compose menjalankan aplikasi bersama Caddy. Repositori ini tidak menjalankan deployment otomatis.
+Laravel 13 menangani sesi, proses bisnis dan halaman Blade. Livewire 4, Alpine.js dan Tailwind CSS 4 mendukung antarmuka. Data disimpan di SQLite dengan WAL. Paket Docker Compose menjalankan aplikasi PHP dan Caddy. GitHub Actions menguji perubahan tanpa melakukan deployment.
 
-| Dokumen | Isi |
+| Kebutuhan | Mulai di sini |
 | --- | --- |
-| [Arsitektur](docs/ARCHITECTURE.md) | Alur permintaan, isolasi usaha, perhitungan uang dan stok |
-| [Keamanan](docs/SECURITY.md) | Izin peran, privasi gambar, sesi, dan audit |
-| [Pengujian](docs/TESTING.md) | Perintah, cakupan, dan hasil validasi lokal |
-| [Deployment](docs/DEPLOYMENT.md) | Konfigurasi domain, instalasi, migrasi, dan rollback |
-| [Backup dan restore](docs/BACKUP-RESTORE.md) | Cadangan database dan gambar, verifikasi, serta pemulihan |
-| [Serah terima Muse](docs/STAGING-HANDOFF.md) | Persiapan staging dan daftar pemeriksaan sebelum rilis |
+| Memahami produk dan batas implementasi | [Konteks proyek](docs/PROJECT_CONTEXT.md) · [Status dan keputusan berikutnya](docs/ROADMAP.md) |
+| Mengembangkan aplikasi | [Kontribusi](CONTRIBUTING.md) · [Panduan agen](AGENTS.md) · [Peta kode dan diagnosis](docs/PENGEMBANGAN.md) |
+| Memeriksa alur HTTP, uang dan data | [Arsitektur](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Keamanan](docs/SECURITY.md) |
+| Mengubah tampilan atau menilai kualitas | [Sistem desain](docs/DESIGN_SYSTEM.md) · [Katalog visual](docs/FEATURES.md) · [Pengujian](docs/TESTING.md) |
+| Menyiapkan server dan pemulihan | [Deployment](docs/DEPLOYMENT.md) · [Cadangan dan pemulihan](docs/BACKUP-RESTORE.md) · [Serah terima staging](docs/STAGING-HANDOFF.md) |
 
-Kebijakan privasi dan ketentuan layanan masih berupa draf untuk ditinjau pemilik. Kode dan aset asli menggunakan [lisensi proprieter](LICENSE). Lihat [lisensi komponen pihak ketiga](public/licenses.txt).
+Kebijakan privasi dan ketentuan layanan masih berupa draf. Kode dan aset asli menggunakan [lisensi proprieter](LICENSE). Lihat [lisensi komponen pihak ketiga](public/licenses.txt).

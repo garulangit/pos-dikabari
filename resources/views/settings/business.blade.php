@@ -46,6 +46,9 @@
                 </label>
             </section>
             <section class="card space-y-2 p-5 sm:p-6">
+                <label class="label">Batas diskon kasir (%)
+                    <input type="number" class="input" name="cashier_discount" value="{{ $merchant->cashier_discount }}" min="0" max="100" required>
+                </label>
                 <h2 class="text-lg font-bold">Persediaan</h2>
                 <label class="flex min-h-11 items-center gap-3 text-sm font-semibold">
                     <input name="prevent_negative" type="hidden" value="0">

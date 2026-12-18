@@ -17,6 +17,21 @@ class Sale extends Model
         return ['refunded_at' => 'datetime'];
     }
 
+    public function paymentLabel(): string
+    {
+        if ($this->deposit > 0 && $this->deposit_method !== $this->payment_method) {
+            return 'Tunai + QRIS';
+        }
+
+        return $this->payment_method === 'cash' ? 'Tunai' : 'QRIS';
+    }
+
+    public function cashAmount(): int
+    {
+        return ($this->deposit_method === 'cash' ? $this->deposit : 0)
+            + ($this->payment_method === 'cash' ? $this->total - $this->deposit : 0);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

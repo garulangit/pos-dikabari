@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Rules\AccountPassword;
+use App\Services\AccountSecurity;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -37,3 +38,23 @@ Artisan::command('admin:create {email}', function () {
 
     return 0;
 })->purpose('Buat akun superadmin dengan kata sandi melalui terminal interaktif');
+
+Artisan::command('owner:reset {username}', function () {
+    $username = strtolower($this->argument('username'));
+    $owner = User::where('username', $username)->where('role', 'owner')->where('active', true)->firstOrFail();
+    if (! $this->confirm("Identitas pemilik usaha #{$owner->merchant_id} sudah diverifikasi secara terpisah?")) {
+        return 1;
+    }
+    $credentials = Validator::make([
+        'password' => $this->secret('Kata sandi baru'),
+        'password_confirmation' => $this->secret('Ulangi kata sandi'),
+    ], ['password' => ['required', 'confirmed', new AccountPassword]])->validate();
+    DB::transaction(function () use ($owner, $credentials) {
+        $user = User::where('role', 'owner')->where('active', true)->lockForUpdate()->findOrFail($owner->id);
+        AccountSecurity::revoke($user, $credentials['password']);
+        audit('account.manual_reset', ['account' => $user->id], $user->merchant_id);
+    });
+    $this->info('Kata sandi diperbarui. Sesi lama dicabut.');
+
+    return 0;
+})->purpose('Pulihkan akun pemilik setelah verifikasi identitas oleh administrator');

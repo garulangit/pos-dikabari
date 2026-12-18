@@ -18,7 +18,7 @@
             <h2 class="mb-4 text-lg font-bold">Ringkasan kas</h2>
             <dl class="space-y-3 text-slate-600">
                 <div class="flex flex-wrap justify-between gap-2"><dt>Saldo awal</dt><dd>{{ rp($shift->opening_cash) }}</dd></div>
-                <div class="flex flex-wrap justify-between gap-2"><dt>Penjualan tunai</dt><dd>{{ rp($balance['received']) }}</dd></div>
+                <div class="flex flex-wrap justify-between gap-2"><dt>Penerimaan tunai</dt><dd>{{ rp($balance['received']) }}</dd></div>
                 <div class="flex flex-wrap justify-between gap-2"><dt>Pengembalian tunai</dt><dd>{{ rp(-$balance['returned']) }}</dd></div>
                 <div class="flex flex-wrap justify-between gap-2 border-t border-dashed pt-3 text-base font-bold text-slate-900">
                     <dt>Saldo seharusnya</dt><dd>{{ rp($shift->expected_cash ?? $balance['expected']) }}</dd>
@@ -40,8 +40,7 @@
                 <h2 class="text-lg font-bold">Tutup sif</h2>
                 <p class="mt-1 text-slate-600">Hitung kembali uang tunai di laci. Sif yang sudah ditutup tidak bisa diubah.</p>
                 <form method="POST" action="{{ route('shifts.close', $shift->id) }}" class="mt-4"
-                      x-data="{ actual:'', expected:{{ (int) $balance['expected'] }} }"
-                      @submit="if (!confirm('Tutup sif dan simpan saldo akhir?')) $event.preventDefault()">
+                      x-data="{ actual:'', expected:{{ (int) $balance['expected'] }} }">
                     @csrf
                     <input type="hidden" name="expected_cash" value="{{ $balance['expected'] }}">
                     <label class="block">
@@ -51,11 +50,41 @@
                     <p class="mt-2 text-sm font-semibold" aria-live="polite" x-cloak x-show="actual !== ''"
                        :class="Number(actual) === expected ? 'text-emerald-700' : 'text-amber-800'"
                        x-text="Number(actual) === expected ? 'Saldo sesuai' : (actual < expected ? 'Kurang Rp' : 'Lebih Rp') + Math.abs(actual-expected).toLocaleString('id-ID')"></p>
+                    <label class="mt-3 flex items-center gap-2"><input type="checkbox" required> Saya sudah menghitung uang dan mengonfirmasi saldo akhir.</label>
                     <button class="btn mt-4 w-full">Tutup sif</button>
                 </form>
             </section>
         @endif
     </div>
+    @if($deposits->total())
+        <section class="card mt-5 p-5">
+            <h2 class="text-lg font-bold">Uang muka servis</h2>
+            <p class="my-2 text-sm text-slate-600">Uang muka tunai masuk kas saat diterima. Saat pelunasan, hanya sisa tagihan tunai yang menambah kas.</p>
+            <ul class="divide-y text-sm">
+                @foreach($deposits as $entry)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                        <div>
+                            @if(auth()->user()->merchant->repairs_enabled)
+                                <a class="font-semibold text-emerald-700" href="{{ route('repairs.show', $entry->ticket_id) }}">{{ $entry->ticket->number }}</a>
+                            @else
+                                <strong>{{ $entry->ticket->number }}</strong>
+                            @endif
+                            <p class="text-slate-600">{{ $entry->payment_method === 'cash' ? 'Tunai' : 'QRIS' }}</p>
+                        </div>
+                        <div class="text-right">
+                            @if($entry->shift_id === $shift->id)
+                                <p>Diterima {{ $entry->created_at->format('d/m/Y H:i') }} · {{ rp($entry->amount) }}</p>
+                            @endif
+                            @if($entry->refund_shift_id === $shift->id)
+                                <p class="text-rose-700">Dikembalikan {{ $entry->refunded_at->format('d/m/Y H:i') }} · {{ rp(-$entry->amount) }}</p>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            {{ $deposits->links() }}
+        </section>
+    @endif
     <section class="card mt-5 overflow-hidden">
         <h2 class="p-5 text-lg font-bold">Transaksi pada sif ini ({{ $sales->total() }})</h2>
         @include('sales.table')

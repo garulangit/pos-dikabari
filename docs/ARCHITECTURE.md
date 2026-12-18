@@ -1,41 +1,78 @@
 # Arsitektur DIKABARI POS
 
+DIKABARI POS adalah satu aplikasi Laravel 13 untuk banyak usaha. Setiap toko menggunakan katalog yang sama untuk penjualan langsung dan penawaran servis. Tiket servis memiliki alur tersendiri. Keduanya memakai layanan penjualan yang sama saat pembayaran akhir agar stok, struk, laporan dan kas tetap konsisten.
+
+[Peta proyek](PROJECT_CONTEXT.md) · [Katalog fitur](FEATURES.md) · [Skema dan penyimpanan](DATABASE.md) · [Hak akses](SECURITY.md)
+
 ## Alur permintaan
 
-Satu aplikasi Laravel 13 berjalan di PHP 8.4. Caddy menerima HTTPS dan meneruskan permintaan ke Apache pada jaringan privat Docker. Blade merender halaman, Tailwind menyediakan gaya, dan Livewire 4 memasok Alpine serta kalkulasi perkiraan biaya langganan. Keranjang hidup di peramban sampai pengguna membayar. Aplikasi menghitung ulang nilai transaksi di server. Tidak diperlukan Redis, layanan frontend terpisah atau proses antrean.
+1. Pada [Docker Compose](../compose.yaml), [Caddy](../Caddyfile) menerima HTTPS dan meneruskan permintaan ke Apache di jaringan internal. Di lingkungan lokal, pengembang bisa menjalankan Laravel langsung. [Composer](../composer.json) mensyaratkan PHP `^8.6.1` (mulai 8.6.1 hingga sebelum 9.0), GD, PDO SQLite dan XMLWriter.
+2. [Bootstrap](../bootstrap/app.php) memuat [rute web](../routes/web.php). `WebPolicy` membatasi host. Rute privat menggunakan sesi, lalu `Access` membatasi peran dan status usaha. `RepairsEnabled` membatasi operasi tiket. Portal pelanggan memvalidasi toko sendiri. Lihat [batas akses](SECURITY.md#batas-akses).
+3. [Controller](../app/Http/Controllers) memvalidasi input dan membatasi kueri. [Model Eloquent](../app/Models) mewakili data. [Layanan](../app/Services) menangani alur lintas tabel. `DB::transaction` menyatukan perubahan bisnis dan audit. [Blade](../resources/views) merender HTML.
+4. [Vite](../vite.config.js) membangun CSS Tailwind dan [JavaScript](../resources/js/app.js). Livewire 4 memasok Alpine serta menghitung estimasi langganan. Peramban mengelola keranjang dan formulir penawaran. Server menghitung kembali nilai akhirnya. Konfigurasi bawaan menggunakan antrean sinkron, cache dan sesi berbasis berkas.
 
-| Bagian | Titik masuk |
+## Peta implementasi
+
+| Area dan rute | Sumber perilaku |
 | --- | --- |
-| Halaman publik, status aplikasi, kebijakan host | `routes/web.php`, `app/Http/Middleware/WebPolicy.php`, `AppServiceProvider` |
-| Pendaftaran, akun, usaha, langganan | `routes/accounts.php`, `Access`, `AccountSecurity`, `RenewalEstimate` |
-| Katalog dan persediaan | `routes/catalog.php`, `ProductController`, `InventoryController`, `MerchantImage` |
-| Pembayaran, pengembalian, struk dan sif | `routes/sales.php`, `app/Services/Sales.php`, `resources/js/pos.js` |
-| Ringkasan, laporan dan CSV | `routes/reports.php`, `ReportController` |
-| PWA | `public/manifest.webmanifest`, `public/sw.js`, `resources/js/app.js` |
+| Publik, `/`, `/privasi`, `/ketentuan` | [web.php](../routes/web.php), [WebPolicy](../app/Http/Middleware/WebPolicy.php) |
+| Akun, `/settings`, `/admin` | [accounts.php](../routes/accounts.php), [AuthController](../app/Http/Controllers/AuthController.php), [SettingsController](../app/Http/Controllers/SettingsController.php), [AdminController](../app/Http/Controllers/AdminController.php) |
+| Barang, jasa, suku cadang dan persediaan | [catalog.php](../routes/catalog.php), [ProductController](../app/Http/Controllers/ProductController.php), [InventoryController](../app/Http/Controllers/InventoryController.php) |
+| `/pos`, `/sales`, `/shifts` | [sales.php](../routes/sales.php), [SaleController](../app/Http/Controllers/SaleController.php), [ShiftController](../app/Http/Controllers/ShiftController.php), [Sales](../app/Services/Sales.php) |
+| `/dashboard`, `/reports`, `/reports/export` | [reports.php](../routes/reports.php), [ReportController](../app/Http/Controllers/ReportController.php) |
+| Pengaturan, pelanggan dan penerimaan servis | [repair-settings.php](../routes/repair-settings.php), [repair-intake.php](../routes/repair-intake.php), [RepairSettingsController](../app/Http/Controllers/RepairSettingsController.php), [RepairIntakeController](../app/Http/Controllers/RepairIntakeController.php) |
+| `/servis`, progres, penawaran dan nota QR | [repairs.php](../routes/repairs.php), [RepairController](../app/Http/Controllers/RepairController.php), [RepairWorkflow](../app/Services/RepairWorkflow.php), [repair-quote.js](../resources/js/repair-quote.js) |
+| Uang muka, pengembalian dan pelunasan | [repair-payments.php](../routes/repair-payments.php), [RepairPaymentController](../app/Http/Controllers/RepairPaymentController.php), [RepairPayments](../app/Services/RepairPayments.php) |
+| Pelacakan dan keputusan pelanggan | [tracking.php](../routes/tracking.php), [TrackingController](../app/Http/Controllers/TrackingController.php), [tampilan portal](../resources/views/tracking) |
+
+## Antarmuka HTTP
+
+Jalankan `php artisan route:list` dari akar proyek untuk melihat metode, jalur dan rute paket yang terpasang. Tidak ada API REST publik berversi atau autentikasi API terpisah yang didaftarkan aplikasi. Formulir web, Livewire dan permintaan JSON kasir memakai sesi peramban serta perlindungan CSRF.
+
+- [pos.js](../resources/js/pos.js) mengirim `POST /sales` dengan JSON, `Accept: application/json` dan `X-CSRF-TOKEN`. Isian utama mencakup UUID `idempotency_key`, `shift_id`, `order_type`, `discount`, `payment_method` dan 1–100 baris `items`. Setiap baris membawa ID produk, `catalog_key`, jumlah 1–999 dan daftar `modifiers` yang dapat kosong. Lihat `SaleController::store` untuk opsi dan validasi angka integer ketat pada JSON.
+- Respons sukses memuat `receipt` berupa URL struk privat. Kesalahan validasi 422 mengizinkan perbaikan input. Pada 401, 403 atau 419, pengguna perlu memeriksa akses dan riwayat. Jika hasil jaringan meragukan, kasir mempertahankan isi permintaan di memori untuk dikirim ulang persis selama halaman masih terbuka. Periksa riwayat sebelum menerima pembayaran lagi.
+- `GET /reports/export` mengalirkan CSV. Halaman pelanggan di `/cek/{slug}` menghasilkan HTML. Keputusan atas penawaran hanya dikirim melalui POST. Lihat [pelacakan pelanggan](SECURITY.md#pelacakan-pelanggan).
+- `GET /up` adalah pemeriksaan kesehatan Laravel. [AppServiceProvider](../app/Providers/AppServiceProvider.php) memeriksa baris platform 1 dan kemampuan membaca tabel mutasi stok. Uji pembayaran, skema servis, berkas privat dan SMTP secara terpisah.
+- [Manifest](../public/manifest.webmanifest) dan [service worker](../public/sw.js) mendukung pemasangan PWA. Saat memakai build produksi, peramban mendaftarkan service worker yang menyimpan hingga 40 aset CSS, JS dan WOFF2 dari `/build/assets/` pada origin yang sama. Tidak ada antrean penjualan offline. Finalisasi memerlukan koneksi.
 
 ## Data bersama
 
-Setiap usaha memiliki satu profil, pemilik dan sejumlah kasir. Pengguna superadmin tidak terikat usaha. Email akun unik di seluruh platform. SKU dan kode batang unik per usaha, termasuk produk yang diarsipkan. Semua relasi transaksi memakai kunci asing gabungan yang menyertakan ID usaha. Pengambilan data dilakukan melalui relasi milik pengguna atau kueri dengan cakupan usaha eksplisit. Tabel audit mencatat pelaku, usaha bila berlaku, tindakan, rincian, dan waktu.
-
-SQLite menggunakan foreign keys, WAL, batas tunggu 10 detik dan transaksi IMMEDIATE. PHP 8.4 diperlukan agar Laravel menerapkan mode ini. Hanya satu penulis dapat memegang kunci pada satu waktu. Jaga transaksi singkat dan gunakan satu instance aplikasi pada disk lokal. Pada migrasi mendatang ke PostgreSQL, uji kembali penguncian baris, indeks unik parsial, perbandingan waktu, pencarian dan hasil agregat. PostgreSQL belum diuji.
+Kueri data usaha wajib melalui relasi usaha atau `forMerchant($id)` secara eksplisit. Identitas usaha berasal dari akun terautentikasi atau dari validasi toko pada portal publik. [Skema SQLite](DATABASE.md) juga membatasi referensi antarbaris transaksi dengan kunci asing gabungan. Pembatasan kasir atas struk dan sif tetap perlu diterapkan di kode.
 
 ## Penjualan dan stok
 
-1. Saat membuka kasir, aplikasi mengirim harga jual, opsi, ketersediaan, gambar privat dan sidik data katalog. Modal tidak dikirim ke kasir.
-2. Server memeriksa peran, masa aktif, versi sesi, sif, dan kunci idempotensi. Permintaan identik mengembalikan struk yang sama. Pemakaian kunci yang sama dengan muatan berbeda ditolak.
-3. Server membaca ulang produk, memeriksa sidik katalog, menghitung harga satuan dari harga dasar, varian dan tambahan, lalu mengalikan jumlah. Diskon transaksi berupa rupiah utuh dan total akhir harus positif. Pembayaran tunggal disimpan bersama penjualan. QRIS memerlukan konfirmasi manual.
-4. Dalam satu transaksi database, aplikasi menyimpan nomor unik, nama kasir, snapshot nama produk, opsi, catatan, harga, modal, status pelacakan, mutasi stok dan audit. Kegagalan membatalkan seluruh rangkaian.
-5. Pemilik dapat membatalkan atau mencatat pengembalian penuh sekali per transaksi setelah mengembalikan dana. Baris produk, nilai awal dan sif asli dipertahankan. Status, alasan, waktu, pelaku dan sif koreksi dicatat. Stok yang dilacak saat penjualan dikembalikan, termasuk untuk produk yang kemudian diarsipkan.
+1. Saat sif pengguna terbuka, kasir menerima data jual tanpa modal. `Sales::catalogKey` merangkum nama, harga, opsi, jenis item, izin harga fleksibel dan pelacakan stok. Jumlah stok diperiksa tersendiri.
+2. `Sales::checkout` memeriksa ulang akun, peran, versi sesi dan status toko di dalam transaksi. Kunci yang sama dalam satu usaha hanya menerima pengulangan oleh pengguna yang sama dengan sidik permintaan yang sama. Pengulangan tersebut mengembalikan penjualan sebelumnya.
+3. Untuk penjualan baru, server memeriksa sif sendiri serta mengambil item aktif, tersedia dan belum diarsipkan. Harga satuan adalah harga dasar ditambah varian dan tambahan yang sah. Hanya jasa berharga fleksibel dapat menerima harga dasar pengganti. Total setelah diskon rupiah harus Rp1–Rp999.999.999.999. QRIS bergantung pada konfirmasi manual petugas.
+4. Nomor unik, nama kasir, baris penjualan, opsi, harga, modal, mutasi stok dan audit disimpan bersama. Varian dan tambahan berbagi modal serta stok produk. Barang dan suku cadang dapat dilacak stoknya. Jasa tidak punya stok. Jika `prevent_negative` aktif, kekurangan stok membatalkan seluruh transaksi.
+5. Pemilik dengan sif sendiri yang terbuka dapat mencatat pembatalan atau pengembalian penuh satu kali setelah mengembalikan dana. `Sales::reverse` mempertahankan nilai dan sif asal serta mencatat pelaku, alasan, waktu dan sif koreksi. Stok dipulihkan berdasarkan pelacakan saat penjualan, termasuk untuk produk yang kemudian diarsipkan.
 
-Satuan stok adalah produk. Varian dan tambahan berbagi modal dan stok produk. Untuk resep di versi mendatang, komponen bahan perlu menyimpan kuantitas per baris penjualan agar koreksi menggunakan resep historis. Tidak ada kalkulasi bahan di versi ini.
+Di persediaan, `restock` menambah saldo dan `adjustment` menetapkan saldo hasil hitung. Keduanya memerlukan catatan dan nilai stok sebelumnya yang masih cocok. Penyuntingan informasi produk tidak menimpa saldo. Barang dengan saldo atau riwayat mutasi tidak dapat diubah menjadi jasa.
+
+## Tiket servis
+
+1. Pemilik mengaktifkan modul per usaha. Alamat pelacakan terkunci sejak tiket pertama. Penonaktifan memerlukan seluruh tiket mencapai status akhir. Teknisi adalah nama untuk penugasan. Pemilik dan kasir satu toko berbagi tiket dan pelanggan.
+2. Penerimaan menormalisasi nomor WhatsApp Indonesia ke awalan `62`. UUID penerimaan, identitas petugas dan sidik isian termasuk isi foto mencegah tiket ganda. Perubahan pilihan cetak atau bagikan tidak membentuk tiket baru.
+3. `RepairWorkflow` memeriksa ID kejadian terakhir sebagai revisi sebelum memperbarui progres atau penawaran. [RepairTicket::stageFor](../app/Models/RepairTicket.php) memetakan `received` ke tahap 1, `queued` ke 2, `ready` dan `completed` ke 4, serta sisanya ke 3. Portal menyembunyikan rangkaian tahap untuk `cancelled` dan `unrepairable`. Toko dapat mengganti empat label. [Panduan servis](SERVIS.md) menjelaskan urutan tindakan.
+4. Penawaran menyimpan diagnosis dan hingga 50 item katalog berbeda tanpa varian atau tambahan. Nilainya minimal sebesar uang muka dan tidak mencadangkan stok. Revisi mengarsipkan rincian versi lama, mengganti token dan meminta keputusan baru. Persetujuan pelanggan mengembalikan tiket ke pemeriksaan sebelum perbaikan dapat dimulai.
+5. Satu tiket dapat memiliki satu uang muka yang belum dikembalikan, termasuk sebelum penawaran dibuat. Pengembalian sebelum pelunasan dilakukan pemilik dari sif sendiri. Pembatalan atau penutupan sebagai tidak dapat diperbaiki mensyaratkan uang muka sudah dikembalikan.
+6. Saat barang siap dan penawaran disetujui, `RepairPayments` memeriksa versi penawaran dan uang muka. Layanan ini membentuk keranjang dari rincian tersimpan tanpa diskon. `Sales::checkout` memvalidasi ulang harga, katalog dan stok. Pelunasan menghubungkan tiket, penjualan dan uang muka dalam satu transaksi meski sisanya nol.
+7. Saat penyerahan setelah lunas, status **Selesai** mencatat waktu serah terima dan akhir garansi bila berlaku. Koreksi penuh lewat struk membatalkan tiket, mencatat pengembalian uang muka terkait, memulihkan stok terlacak dan menghapus tanggal akhir garansi.
 
 ## Pelaporan dan kas
 
-- Seluruh uang berupa integer rupiah. Waktu bisnis memakai Asia/Jakarta. Format tampilan tanggal dan jam adalah DD/MM/YYYY dan 24 jam.
-- Omzet memakai total setelah diskon untuk transaksi selesai. HPP memakai jumlah terjual dikali harga modal historis. Laba kotor adalah omzet dikurangi HPP. Biaya operasional dan pajak tidak dihitung. Rata-rata dibulatkan ke rupiah terdekat.
-- Pengembalian penuh atau pembatalan mengoreksi laporan tanggal penjualan asal, termasuk jika koreksi terjadi di periode berikutnya. CSV juga mencantumkan nilai awal, status dan waktu koreksi. Rentang kustom mencakup kedua tanggal.
-- Satu pengguna memiliki maksimal satu sif terbuka. Saldo kas yang diharapkan adalah uang awal ditambah penjualan tunai sif itu, dikurangi dana tunai yang dikembalikan pada sif itu. QRIS tidak masuk laci. Selisih adalah saldo aktual dikurangi saldo yang diharapkan. Penutupan ditolak bila nilai yang dilihat pengguna sudah berubah. Pengembalian di sif berikutnya tidak mengubah saldo sif yang sudah ditutup.
+Semua nilai uang disimpan sebagai integer rupiah. Waktu bisnis menggunakan `Asia/Jakarta`. [ReportController](../app/Http/Controllers/ReportController.php) memilih transaksi menurut tanggal penjualan asal. Minggu dimulai Senin. Rentang kustom mencakup kedua tanggal.
+
+| Ukuran | Cara menghitung |
+| --- | --- |
+| Omzet | Jumlah total setelah diskon untuk penjualan berstatus `completed`. Servis diakui penuh pada pelunasan. |
+| HPP dan laba kotor | Jumlah unit × modal historis tiap baris penjualan selesai. Laba kotor = omzet − HPP. Biaya operasi dan pajak tidak dihitung. |
+| Rata-rata | Omzet dibagi jumlah penjualan selesai, dibulatkan ke rupiah terdekat. Nol jika belum ada penjualan selesai. |
+| Saldo kas harapan | Uang awal + uang muka tunai + pelunasan tunai bersih − pengembalian tunai pada sif yang bersangkutan. Bagian pelunasan = total − uang muka. QRIS tidak masuk laci. |
+| Selisih sif | Saldo aktual − saldo harapan. Penutupan ditolak jika saldo harapan berubah sejak halaman dibuka. |
+
+Pengembalian atau pembatalan mengoreksi omzet dan HPP pada periode penjualan asal. CSV tetap memuat nilai awal, status dan waktu koreksi. Uang tunai keluar pada sif pengembalian tanpa menulis ulang saldo sif yang sudah ditutup. Jika metode uang muka dan pelunasan berbeda, masing-masing menerima bagian omzetnya pada tanggal penjualan. Gunakan jumlah transaksi keseluruhan untuk menghitung penjualan unik karena transaksi campuran dapat muncul di kedua kelompok metode.
 
 ## Siklus langganan
 
-Status ditangguhkan didahulukan. Jika tanggal langganan tersedia, tanggal tersebut menentukan status aktif atau kedaluwarsa. Selain itu tanggal uji coba digunakan. Saat perpanjangan, tambahkan bulan kalender tanpa luapan tanggal dari akhir masa yang masih aktif, atau dari saat ini bila sudah berakhir. Perubahan harga dan durasi uji coba berlaku untuk tampilan harga dan pendaftaran berikutnya. Estimasi biaya di halaman langganan tidak memproses pembayaran.
+[Merchant::status](../app/Models/Merchant.php) memprioritaskan penangguhan. Jika tanggal akhir langganan tersedia, tanggal itu menentukan aktif atau kedaluwarsa. Jika kosong, tanggal akhir uji coba menentukan akses. [RenewalEstimate](../app/Livewire/RenewalEstimate.php) memperkirakan harga untuk 1–12 bulan tanpa memproses pembayaran. Superadmin memperpanjang masa aktif secara manual dari akhir masa yang masih berlaku atau dari saat ini jika telah berakhir. Bulan kalender ditambahkan tanpa melompat melewati akhir bulan. Perubahan harga dan durasi uji coba berlaku untuk estimasi dan pendaftaran berikutnya.

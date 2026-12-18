@@ -10,6 +10,7 @@ use App\Notifications\PasswordReset;
 use App\Rules\AccountPassword;
 use App\Services\AccountSecurity;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,10 +30,13 @@ final class AuthController extends Controller
         return view('auth.login', ['admin' => Access::rolesForHost($request) === ['superadmin']]);
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request): RedirectResponse|JsonResponse
     {
+        if ($request->has('username')) {
+            $request->merge(['email' => $request->input('username')]);
+        }
         $attributes = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:254'],
+            'email' => ['required', 'string', 'max:254'],
             'password' => ['required', 'string', 'max:255'],
         ]);
 
@@ -43,13 +47,17 @@ final class AuthController extends Controller
             throw ValidationException::withMessages(['email' => "Terlalu banyak percobaan. Coba lagi dalam $seconds detik."]);
         }
         if (strlen($attributes['password']) > 72 || ! Auth::attempt([
-            'email' => $email, 'password' => $attributes['password'],
+            (str_contains($email, '@') ? 'email' : 'username') => $email, 'password' => $attributes['password'],
             'active' => true, 'role' => Access::rolesForHost($request),
         ])) {
             RateLimiter::hit($key, 60);
-            throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak cocok, atau akun tidak aktif.']);
+            throw ValidationException::withMessages(['email' => 'Username/email atau kata sandi tidak cocok, atau akun tidak aktif.']);
         }
 
+        if ($request->user()->merchant?->suspended_at) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => 'Usaha ditangguhkan. Hubungi admin.']);
+        }
         RateLimiter::clear($key);
 
         return $this->signedIn($request);
@@ -68,49 +76,52 @@ final class AuthController extends Controller
         $data = $request->validate([
             'business_name' => ['required', 'string', 'max:100'],
             'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'string', 'email', 'max:254'],
+            'username' => ['required', 'string', 'regex:/^[a-zA-Z0-9_]{4,40}$/D'],
+            'phone' => ['required', 'string', 'regex:/^[0-9]{9,15}$/D'],
             'password' => ['required', 'string', 'confirmed', new AccountPassword],
         ]);
         try {
-            $owner = DB::transaction(function () use ($data) {
+            DB::transaction(function () use ($data) {
                 $merchant = Merchant::create([
                     'name' => $data['business_name'],
-                    'trial_ends_at' => now()->addDays(Platform::settings()->trial_days),
+                    'approval' => 'pending', 'phone' => $data['phone'],
                 ]);
                 $owner = User::create([
                     'merchant_id' => $merchant->id,
                     'role' => 'owner',
                     'name' => $data['name'],
-                    'email' => mb_strtolower($data['email']),
+                    'username' => strtolower($data['username']), 'active' => false,
                     'password' => Hash::make($data['password']),
                 ]);
                 audit('account.register', ['owner' => $owner->id], $merchant->id);
 
-                return $owner->refresh();
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['email' => 'Email sudah digunakan. Silakan masuk atau gunakan email lain.']);
+            throw ValidationException::withMessages(['username' => 'Username sudah digunakan.']);
         }
 
-        Auth::login($owner);
-
-        return $this->signedIn($request)->with('success', 'Usaha berhasil didaftarkan. Mulai dengan menambahkan produk pertama Anda.');
+        return redirect()->route('login')->with('success', 'Pendaftaran diterima. Tunggu persetujuan admin sebelum masuk.');
     }
 
-    private function signedIn(Request $request): RedirectResponse
+    private function signedIn(Request $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $request->session()->regenerate();
         $request->session()->put('account_version', $user->session_version);
-        if ($user->role !== 'superadmin' && ! in_array($user->merchant->status(), ['trial', 'active'], true)) {
-            return redirect()->route('settings.index');
-        }
-
-        return redirect()->route(match ($user->role) {
+        $destination = match ($user->role) {
             'superadmin' => 'admin.index',
             'cashier' => 'pos',
             'owner' => 'dashboard',
-        });
+        };
+        if ($user->role !== 'superadmin' && ! in_array($user->merchant->status(), ['trial', 'active'], true)) {
+            $destination = 'settings.index';
+        }
+
+        $path = route($destination, [], false);
+
+        return $request->expectsJson()
+            ? response()->json(['destination' => $path])
+            : new RedirectResponse($path, 303);
     }
 
     public function logout(Request $request): RedirectResponse

@@ -11,9 +11,9 @@ Route::middleware('access:owner')->group(function () {
     Route::controller(ProductController::class)->prefix('products')->name('products.')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/create', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
+        Route::post('/', 'store')->middleware('throttle:40,1,store')->name('store');
         Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
-        Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+        Route::put('/{id}', 'update')->whereNumber('id')->middleware('throttle:40,1,update')->name('update');
         Route::post('/{id}/archive', 'archive')->whereNumber('id')->name('archive');
         Route::post('/{id}/restore', 'restore')->whereNumber('id')->name('restore');
     });
