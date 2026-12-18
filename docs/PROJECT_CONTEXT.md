@@ -4,9 +4,8 @@ DIKABARI POS melayani pemilik usaha kecil dan petugas kasir. Penjualan langsung 
 
 ## Ruang lingkup dan versi
 
-- Basis audit adalah [`2af8973`](https://github.com/garulangit/pos-dikabari/commit/2af8973f4d47e5fdab86a93829e29bd1e60b1c0e) pada `feature/servis`. Cabang ini menambahkan empat migrasi di atas [`d9b148f`](https://github.com/garulangit/pos-dikabari/commit/d9b148f28346144687679ef4b146a3a0bab9018b), titik percabangan dari `main` saat audit. Untuk menilai instalasi nyata, cocokkan SHA dan `php artisan migrate:status`.
-- Cabang `upgrade/php-8.6` berangkat dari [`7e69775`](https://github.com/garulangit/pos-dikabari/commit/7e69775ea238e58c4e044a63f4bf77e3d89cf661) pada `feature/servis`. Cabang ini menaikkan versi minimum PHP ke 8.6.1 tanpa menambahkan migrasi.
-- `1.0.0` tercantum di [package.json](../package.json) dan [changelog](../CHANGELOG.md) sebagai basis kandidat staging. Angka itu sendiri tidak membuktikan adanya tag rilis, penggabungan atau deployment. Status berikutnya dicatat di [roadmap](ROADMAP.md).
+- Versi berjalan adalah **1.0.1** di `main` (digabungkan melalui PR #1 pada 18 Desember 2026, terpasang di staging; produksi belum dirilis). Riwayatnya: modul servis, kenaikan PHP minimum ke 8.6.1, lalu perbaikan pendaftaran/transaksi 1.0.1 — semuanya sudah menjadi bagian `main`, cabang-cabang pengerjaannya sudah dihapus.
+- Untuk menilai instalasi nyata, cocokkan SHA dan `php artisan migrate:status`. Angka versi di [package.json](../package.json) dan [changelog](../CHANGELOG.md) sendiri tidak membuktikan adanya tag rilis atau deployment. Status berikutnya dicatat di [roadmap](ROADMAP.md).
 - Lihat [panduan pengguna](PANDUAN-PENGGUNA.md) untuk transaksi harian dan [panduan servis](SERVIS.md) untuk tiket. Gambar menggunakan data simulasi. Seeder lokal hanya menyiapkan contoh Kedai Sore. Akun tambahan, toko dengan status berbeda dan tiket servis dibuat terpisah saat dokumentasi.
 
 ## Keputusan desain yang perlu dijaga

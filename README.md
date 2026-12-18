@@ -4,7 +4,7 @@ Aplikasi kasir web berbahasa Indonesia untuk usaha kuliner, toko, dan bengkel. S
 
 [**Lihat semua layar**](docs/FEATURES.md) · [**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan perubahan**](CHANGELOG.md)
 
-> **Kandidat 1.0.1** dari `upgrade/php-8.6` menggunakan PHP 8.6.1 dan mencakup modul servis dari `feature/servis`. Pemilik mengaktifkan servis per toko. Lihat [perubahan, migrasi dan verifikasi 1.0.1](docs/RELEASE-1.0.1.md). Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
+> **Versi 1.0.1** sudah berada di `main` (PR #1, 18 Desember 2026) dan berjalan di staging. Runtime PHP 8.6.1, termasuk modul servis per toko yang diaktifkan pemilik. Lihat [perubahan, migrasi dan verifikasi 1.0.1](docs/RELEASE-1.0.1.md). Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
 
 ## Feature Showcase
 
@@ -73,7 +73,7 @@ Gunakan PHP 8.6.1 64-bit dengan PDO SQLite, SQLite3, GD, mbstring, fileinfo, Ope
 Untuk salinan baru, gunakan akun GitHub yang memiliki akses ke repositori privat ini.
 
 ```sh
-git clone --branch upgrade/php-8.6 https://github.com/garulangit/pos-dikabari.git
+git clone https://github.com/garulangit/pos-dikabari.git
 cd pos-dikabari
 ```
 
@@ -94,7 +94,7 @@ npm run build
 
 ### Memperbarui instalasi lokal
 
-Setelah beralih ke `upgrade/php-8.6`, aktifkan PHP 8.6.1 sebelum menjalankan `composer install` dan `composer check-platform-reqs`. Peningkatan PHP dari `feature/servis` tidak menambahkan migrasi.
+Aktifkan PHP 8.6.1 sebelum menjalankan `composer install` dan `composer check-platform-reqs`.
 
 Jika versi sebelumnya belum memuat modul servis, cadangkan database dan unggahan. Periksa `php artisan migrate:status` dan jalankan `php artisan migrate` untuk menerapkan migrasi tertunda. Migrasi katalog menetapkan jenis `product` untuk produk dan baris penjualan lama. Modul servis awalnya nonaktif untuk semua toko.
 
