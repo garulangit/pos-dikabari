@@ -8,6 +8,12 @@ Route::get('/', function () {
         return redirect()->route(auth()->check() ? 'admin.index' : 'login');
     }
 
+    if (auth()->check() && request()->getHost() === parse_url(config('app.url'), PHP_URL_HOST)) {
+        return redirect()->route(match (auth()->user()->role) {
+            'cashier' => 'pos','owner' => 'dashboard','superadmin' => 'admin.index'
+        });
+    }
+
     return view('home', ['platform' => Platform::settings()]);
 })->name('home');
 Route::view('/privasi', 'legal', ['privacy' => true])->name('privacy');

@@ -9,8 +9,8 @@
             <form action="{{ route('login.store') }}" method="post" class="space-y-4">
                 @csrf
                 <label class="label">
-                    Email
-                    <input class="input mt-1" type="email" name="email" required value="{{ old('email') }}" placeholder="nama@contoh.id" autocomplete="username" maxlength="254">
+                    Username atau email
+                    <input class="input mt-1" type="text" name="email" required value="{{ old('email') }}" placeholder="Username atau email lama" autocomplete="username" maxlength="254">
                 </label>
                 <div>
                     <div class="flex items-center justify-between gap-2">

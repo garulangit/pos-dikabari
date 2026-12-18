@@ -18,6 +18,8 @@ final class AccountSecurity
         $user->session_version++;
         $user->setRememberToken(Str::random(60));
         $user->save();
-        Password::deleteToken($user);
+        if ($user->email) {
+            Password::deleteToken($user);
+        }
     }
 }

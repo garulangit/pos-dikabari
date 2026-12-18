@@ -1,10 +1,10 @@
 <x-layout title="Kelola usaha">
     @php
-        $tones = [
+        $tones = ['pending'=>'bg-amber-50','rejected'=>'bg-rose-50',
             'active' => 'bg-emerald-50 text-emerald-800', 'trial' => 'bg-sky-50 text-sky-800',
             'expired' => 'bg-amber-50 text-amber-900', 'suspended' => 'bg-rose-50 text-rose-800',
         ];
-        $events = [
+        $events = ['platform.trial'=>'Trial disetujui','platform.reject'=>'Pendaftaran ditolak',
             'platform.settings' => 'Paket diperbarui', 'platform.renew' => 'Langganan ditambah',
             'platform.suspend' => 'Usaha ditangguhkan', 'platform.resume' => 'Penangguhan dicabut',
             'platform.admin' => 'Akun superadmin dibuat',
@@ -44,7 +44,7 @@
                                 <span class="min-w-0 basis-full sm:flex-1">
                                     <strong class="break-words">{{ $business->name }}</strong>
                                     <span class="text-xs text-slate-500">#{{ $business->id }}</span>
-                                    <span class="mt-1 block break-all text-sm text-slate-600">{{ $business->users->first()?->email }}</span>
+                                    <span class="mt-1 block break-all text-sm text-slate-600">{{ $business->users->first()?->username ?? $business->users->first()?->email }} · {{ $business->phone }}</span>
                                 </span>
                                 <span class="badge {{ $tones[$business->state] }}">{{ $statuses[$business->state] }}</span>
                                 <span class="ml-auto inline-flex items-center gap-1 font-bold text-emerald-700">Kelola <x-icon name="chevron-down" class="size-4 group-open:rotate-180"/></span>
@@ -59,12 +59,27 @@
                                         <dd class="font-semibold">{{ $end ? $end->format('d/m/Y H:i').' WIB' : '—' }}</dd>
                                     </div>
                                 </dl>
-                                @unless($suspended)
+                                @if($business->state==='pending')
+                                <form method="post" action="{{ route('admin.manage',$business->id) }}" class="flex flex-wrap gap-2">
+                                    <input class="input" name="note" maxlength="200" placeholder="Catatan persetujuan atau alasan penolakan" aria-label="Catatan keputusan">
+                                    @csrf
+                                    <input type="hidden" name="revision" value="{{ $revision }}">
+                                    @if($platform->trial_days)
+                                    <button class="btn" name="action" value="trial">Setujui trial {{ $platform->trial_days }} hari</button>
+                                    @endif
+                                    <button class="btn-danger" name="action" value="reject" @click="if(!confirm('Tolak pendaftaran?')) $event.preventDefault()">Tolak</button>
+                                </form>
+                                @endif
+                                @unless($suspended || $business->state==='rejected')
                                     <form action="{{ route('admin.manage', $business->id) }}" method="post" class="space-y-2 border-t pt-3"
                                           @submit="if (!confirm('Pembayaran sudah diterima dan durasi langganan sudah sesuai?')) $event.preventDefault()">
                                         @csrf
                                         <input type="hidden" name="revision" value="{{ $revision }}">
                                         <input type="hidden" name="action" value="renew">
+                                        <label class="label">Diterima (Rp, kosong untuk tarif standar)
+                                            <input class="input" name="amount" type="number" min="0" placeholder="{{ rp($platform->monthly_price) }} / bulan">
+                                        </label>
+                                        <input class="input" name="note" maxlength="200" placeholder="Catatan pembayaran" aria-label="Catatan pembayaran">
                                         <p class="text-xs leading-5 text-slate-600">Tambahan waktu dihitung dari akhir masa aktif atau mulai hari ini jika sudah kedaluwarsa. Pastikan pembayaran diterima sebelum menyimpan.</p>
                                         <div class="flex flex-wrap gap-2">
                                             <select name="months" aria-label="Durasi langganan" class="input flex-1 basis-28">
@@ -76,6 +91,7 @@
                                         </div>
                                     </form>
                                 @endunless
+                                @if($business->approval==="approved")
                                 <form method="post" action="{{ route('admin.manage', $business->id) }}" class="border-t pt-3"
                                       @submit="if (!confirm('Terapkan perubahan akses untuk usaha ini?')) $event.preventDefault()">
                                     @csrf
@@ -84,6 +100,7 @@
                                     <p class="mb-3 text-xs leading-5 text-slate-600">{{ $suspended ? 'Mencabut penangguhan tidak memperpanjang langganan.' : 'Penangguhan menghentikan akses operasional pemilik dan kasir.' }}</p>
                                     <button type="submit" class="{{ $suspended ? 'btn-secondary' : 'btn-danger' }}">{{ $suspended ? 'Cabut penangguhan' : 'Tangguhkan usaha' }}</button>
                                 </form>
+                                @endif
                             </div>
                         </details>
                     @empty
@@ -124,11 +141,12 @@
                         <time class="text-xs text-slate-600">{{ $log->created_at->format('d/m/Y H:i') }} WIB</time>
                         <div class="min-w-0">
                             <strong>{{ $events[$log->action] ?? 'Perubahan platform' }}</strong>
+                            @if(!empty($log->details['note']))<p class="text-sm break-words">{{ $log->details['note'] }}</p>@endif
                             @if($log->merchant)
                                 <p class="break-words text-sm text-slate-600">{{ $log->merchant->name }} #{{ $log->merchant_id }}</p>
                             @endif
                             @if($log->action==='platform.renew')
-                                <p class="text-xs text-slate-600">{{ $log->details['months'] }} bulan sampai {{ $log->details['to'] }} WIB</p>
+                                <p class="text-xs text-slate-600">@isset($log->details['amount']){{ rp($log->details['amount']) }} · @endisset {{ $log->details['months'] }} bulan sampai {{ $log->details['to'] }} WIB</p>
                             @elseif($log->action==='platform.settings')
                                 <p class="text-xs text-slate-600">{{ rp($log->details['after']['monthly_price']) }} per bulan · Uji coba {{ $log->details['after']['trial_days'] }} hari</p>
                             @endif

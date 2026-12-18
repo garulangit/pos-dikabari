@@ -14,6 +14,9 @@ class Merchant extends Model
 
     public function status(): string
     {
+        if (in_array($this->approval, ['pending', 'rejected'], true)) {
+            return $this->approval;
+        }
         if ($this->suspended_at) {
             return 'suspended';
         }

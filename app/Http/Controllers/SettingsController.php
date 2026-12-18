@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Merchant;
 use App\Models\Platform;
 use App\Models\RepairTicket;
@@ -30,7 +31,7 @@ final class SettingsController extends Controller
         $tabs = [];
         if ($user->role === 'owner') {
             if ($active) {
-                $tabs = ['business' => 'Usaha', 'cashiers' => 'Kasir', 'repairs' => 'Servis'];
+                $tabs = ['business' => 'Usaha', 'cashiers' => 'Kasir', 'repairs' => 'Servis', 'audit' => 'Aktivitas'];
             }
             $tabs['plan'] = 'Langganan';
         }
@@ -41,6 +42,7 @@ final class SettingsController extends Controller
         return view('settings.index', [
             'tabs' => $tabs, 'tab' => $tab, 'user' => $user,
             'merchant' => $merchant, 'active' => $active,
+            'events' => $tab === 'audit' ? AuditLog::forMerchant($merchant->id)->where('action', 'not like', 'platform.%')->latest('id')->paginate(25)->withQueryString() : null,
             'repairHasTickets' => $tab === 'repairs' && RepairTicket::forMerchant($merchant->id)->exists(),
             'technicians' => $tab === 'repairs' && $merchant->repairs_enabled
                 ? $merchant->technicians()->orderByDesc('active')->orderBy('name')->paginate(10)->withQueryString()->fragment('teknisi')
@@ -96,6 +98,7 @@ final class SettingsController extends Controller
             'remove_logo' => ['sometimes', 'boolean'],
             'receipt_footer' => ['nullable', 'string', 'max:200'],
             'paper_width' => ['required', 'integer', 'in:58,80'],
+            'cashier_discount' => ['sometimes', 'integer', 'between:0,100'],
             'prevent_negative' => ['required', 'boolean'],
         ], ['logo.*' => 'Pilih logo JPG, PNG, atau WebP maksimal 2 MB dan 3.000 × 3.000 piksel.']);
         unset($data['logo'], $data['remove_logo']);
@@ -132,20 +135,22 @@ final class SettingsController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'email' => ['required', 'string', 'email', 'max:254'],
+            'current_password' => ['required', 'string', 'current_password'],
+            'email' => ['required_without:username', 'prohibits:username', 'string', 'email', 'max:254'],
+            'username' => ['required_without:email', 'string', 'regex:/^[a-zA-Z0-9_]{4,40}$/D'],
             'password' => ['required', 'string', 'confirmed', new AccountPassword],
         ]);
 
         try {
             DB::transaction(function () use ($request, $data) {
                 $cashier = $request->user()->merchant->users()->create([
-                    'name' => $data['name'], 'email' => mb_strtolower($data['email']),
+                    'name' => $data['name'], 'email' => isset($data['email']) ? mb_strtolower($data['email']) : null, 'username' => isset($data['username']) ? strtolower($data['username']) : null,
                     'password' => Hash::make($data['password']), 'role' => 'cashier',
                 ]);
                 audit('cashier.create', ['cashier' => $cashier->id]);
             });
         } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['email' => 'Email sudah digunakan. Gunakan email lain.']);
+            throw ValidationException::withMessages(['username' => 'Username atau email sudah digunakan.']);
         }
 
         return to_route('settings.index', ['tab' => 'cashiers'])->with('success', 'Akun kasir ditambahkan.');

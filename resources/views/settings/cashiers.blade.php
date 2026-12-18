@@ -8,7 +8,7 @@
                     <summary class="flex cursor-pointer list-none flex-wrap items-center gap-2 py-1">
                         <span class="min-w-0 flex-1">
                             <span class="block break-words font-semibold">{{ $cashier->name }}</span>
-                            <span class="block text-sm break-words text-slate-500">{{ $cashier->email }}</span>
+                            <span class="block text-sm break-words text-slate-500">{{ $cashier->username ?? $cashier->email }}</span>
                         </span>
                         <span @class(['badge', 'bg-emerald-50 text-emerald-800' => $cashier->active, 'bg-slate-100 text-slate-600' => !$cashier->active])>{{ $cashier->active ? 'Aktif' : 'Nonaktif' }}</span>
                         <x-icon name="chevron-down" class="size-5 text-slate-500 group-open:rotate-180"/>
@@ -51,12 +51,13 @@
         <form action="{{ route('settings.cashiers.store') }}" method="post" class="space-y-4">
             @csrf
             <label class="label">Nama kasir
-                <input class="input mt-1" name="name" maxlength="80" required value="{{ old('email') ? old('name') : '' }}">
+                <input class="input mt-1" name="name" maxlength="80" required value="{{ old('username') ? old('name') : '' }}">
             </label>
-            <label class="label">Email kasir
-                <input name="email" type="email" class="input mt-1" required maxlength="254" value="{{ old('email') }}" autocomplete="off">
+            <label class="label">Username kasir
+                <input name="username" pattern="[a-zA-Z0-9_]{4,40}" class="input mt-1" required maxlength="254" value="{{ old('username') }}" autocomplete="off">
             </label>
             @include('auth.password-fields', ['passwordLabel' => 'Kata sandi awal'])
+            <label class="label">Konfirmasi kata sandi pemilik<input name="current_password" class="input" required type="password" autocomplete="current-password"></label>
             <button class="btn w-full" type="submit"><x-icon name="plus" class="size-4"/> Tambah kasir</button>
         </form>
     </section>

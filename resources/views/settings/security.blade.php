@@ -1,7 +1,7 @@
 <section class="card max-w-xl space-y-5 p-5 sm:p-6">
     <div>
         <h2 class="text-lg font-bold">Ubah kata sandi</h2>
-        <p class="mt-1 text-sm break-words text-slate-600">{{ $user->name }} · {{ $user->email }}</p>
+        <p class="mt-1 text-sm break-words text-slate-600">{{ $user->name }} · {{ $user->username ?? $user->email }}</p>
     </div>
     <form action="{{ route('settings.password') }}" method="post" class="space-y-4">
         @csrf

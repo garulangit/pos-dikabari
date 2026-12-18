@@ -108,10 +108,23 @@ try {
     await visit(shop, '/register')
     const password = 'Uji8' + randomBytes(16).toString('hex')
     await fill(shop, {
-        name: 'Pemilik Uji', email: 'owner@example.test', business_name: 'Toko Elektronik Uji',
+        name: 'Pemilik Uji', username: 'pemilik', phone: '081234567890', business_name: 'Toko Elektronik Uji',
         password, password_confirmation: password,
     })
     await submit(shop, 'Daftar usaha')
+    assert.equal(new URL(shop.url()).pathname, '/login')
+    const admin = await session(desktop)
+    const secret = 'Admin9' + randomBytes(16).toString('hex')
+    execFileSync('php', [...php, 'artisan', 'admin:create', 'admin@example.test'], {
+        env, input: [secret, secret, ''].join('\n'),
+    })
+    await visit(admin, '/login')
+    await fill(admin, {email:'admin@example.test', password:secret})
+    await submit(admin, 'Masuk')
+    await admin.locator('details summary').filter({hasText:'Toko Elektronik Uji'}).click()
+    await submit(admin, /^Setujui trial/)
+    await fill(shop, {email:'pemilik', password})
+    await submit(shop, 'Masuk')
     assert.equal(await shop.locator('a[href$="/servis"]').count(), 0)
 
     step = 'Mengaktifkan servis dan mengatur garansi'
