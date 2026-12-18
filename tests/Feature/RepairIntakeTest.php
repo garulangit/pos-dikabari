@@ -111,13 +111,13 @@ class RepairIntakeTest extends TestCase
     {
         Storage::fake('local');
         $other = $this->staff();
-        $technician = $other->merchant->technicians()->create(['name' => 'Budi']);
+        $technician = $other->merchant->technicians()->create(['name' => 'Budi-Teknisi-Lintas-Toko']);
         $this->actingAs($other)->post(route('repairs.store'), $this->payload() + ['image' => UploadedFile::fake()->image('unit.jpg')])->assertSessionHasNoErrors();
         $customer = RepairCustomer::sole();
         $ticket = RepairTicket::sole();
         $this->actingAs($this->staff());
         $this->get(route('repairs.customers'))->assertOk()->assertDontSee('Rani');
-        $this->get(route('repairs.create'))->assertOk()->assertDontSee('Budi');
+        $this->get(route('repairs.create'))->assertOk()->assertDontSee('Budi-Teknisi-Lintas-Toko')->assertViewHas('technicians', fn ($rows) => ! $rows->contains($technician));
         $this->get(route('repairs.customer', $customer->id))->assertNotFound();
         $this->get(route('repairs.create', ['customer' => $customer->id]))->assertNotFound();
         $this->get(route('repairs.photo', $ticket->id))->assertNotFound();

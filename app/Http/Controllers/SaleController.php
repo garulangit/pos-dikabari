@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\RepairTicket;
 use App\Models\Sale;
 use App\Models\User;
+use App\Services\Reservations;
 use App\Services\Sales;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,7 @@ class SaleController extends Controller
     {
         $actor = $request->user();
         $shift = $this->sales->currentShift($actor);
+        $held = Reservations::quantities($actor->merchant_id);
         $products = $shift
             ? Product::forMerchant($actor->merchant_id)
                 ->where('active', true)->where('available', true)->whereNull('archived_at')
@@ -31,6 +33,7 @@ class SaleController extends Controller
                     'variants', 'modifiers', 'stock', 'track_stock', 'kind', 'flexible_price',
                 ]) + [
                     'kind_label' => Product::KINDS[$product->kind],
+                    'reserved' => $held[$product->id] ?? 0,
                     'photo' => $product->image ? route('products.image', $product->id) : null,
                     'key' => Sales::catalogKey($product),
                 ])
@@ -38,13 +41,22 @@ class SaleController extends Controller
         $config = [
             'products' => $products,
             'strict' => $actor->merchant->prevent_negative,
+            'account' => [$actor->merchant_id, $actor->id, $actor->session_version],
             'shiftId' => $shift?->id,
             'token' => csrf_token(),
             'uuid' => (string) Str::uuid(),
-            'endpoint' => route('sales.store'),
+            'endpoint' => route('sales.store', [], false),
         ];
 
         return view('sales.pos', compact('shift', 'config'));
+    }
+
+    public function status(Request $request, string $key): JsonResponse
+    {
+        $actor = $request->user();
+        $sale = Sale::forMerchant($actor->merchant_id)->where('user_id', $actor->id)->where('idempotency_key', $key)->first();
+
+        return response()->json(['receipt' => $sale ? route('sales.show', $sale->id, false) : null]);
     }
 
     public function store(Request $request): JsonResponse

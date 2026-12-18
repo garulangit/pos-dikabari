@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\Merchant;
 use App\Models\RepairTicket;
+use App\Services\Reservations;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
@@ -123,12 +124,16 @@ final class TrackingController extends Controller
                 return response()->view('tracking.approval', compact('merchant', 'ticket'), 410);
             }
 
+            abort_if($request->user()?->merchant_id === $merchant->id, 403, 'Persetujuan hanya untuk pelanggan.');
             $decision = $request->post('decision');
             if (! in_array($decision, ['approved', 'rejected'], true) || $request->post('confirmed') !== '1') {
                 return response()->view('tracking.approval', compact('merchant', 'ticket') + ['failed' => true], 422);
             }
 
             $approved = $decision === 'approved';
+            if ($approved) {
+                Reservations::check($ticket);
+            }
             $ticket->update([
                 'decision' => $decision, 'decided_at' => now(), 'approval_token' => null,
                 'status' => $approved ? 'inspecting' : 'rejected',

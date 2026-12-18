@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Services\Reservations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +19,10 @@ class InventoryController extends Controller
         $merchantId = $request->user()->merchant_id;
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:120'], 'low' => ['nullable', 'boolean']]);
         $products = $this->tracked($merchantId);
-        $lowCount = (clone $products)->whereColumn('stock', '<=', 'low_stock_threshold')->count();
+        $lowCount = (clone $products)->where('active', true)->whereColumn('stock', '<=', 'low_stock_threshold')->count();
 
         if ($filters['low'] ?? false) {
-            $products->whereColumn('stock', '<=', 'low_stock_threshold');
+            $products->where('active', true)->whereColumn('stock', '<=', 'low_stock_threshold');
         }
         if (filled($filters['q'] ?? null)) {
             $term = '%'.$filters['q'].'%';
@@ -72,6 +73,9 @@ class InventoryController extends Controller
             }
             if ($balance > 999999999) {
                 throw ValidationException::withMessages(['quantity' => 'Stok akhir maksimal 999.999.999 unit.']);
+            }
+            if ($balance < (Reservations::quantities($user->merchant_id)[$id] ?? 0)) {
+                throw ValidationException::withMessages(['quantity' => 'Stok masih dipesan untuk servis.']);
             }
             $delta = $balance - $product->stock;
             $product->update(['stock' => $balance]);

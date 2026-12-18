@@ -40,8 +40,7 @@
                 <h2 class="text-lg font-bold">Tutup sif</h2>
                 <p class="mt-1 text-slate-600">Hitung kembali uang tunai di laci. Sif yang sudah ditutup tidak bisa diubah.</p>
                 <form method="POST" action="{{ route('shifts.close', $shift->id) }}" class="mt-4"
-                      x-data="{ actual:'', expected:{{ (int) $balance['expected'] }} }"
-                      @submit="if (!confirm('Tutup sif dan simpan saldo akhir?')) $event.preventDefault()">
+                      x-data="{ actual:'', expected:{{ (int) $balance['expected'] }} }">
                     @csrf
                     <input type="hidden" name="expected_cash" value="{{ $balance['expected'] }}">
                     <label class="block">
@@ -51,6 +50,7 @@
                     <p class="mt-2 text-sm font-semibold" aria-live="polite" x-cloak x-show="actual !== ''"
                        :class="Number(actual) === expected ? 'text-emerald-700' : 'text-amber-800'"
                        x-text="Number(actual) === expected ? 'Saldo sesuai' : (actual < expected ? 'Kurang Rp' : 'Lebih Rp') + Math.abs(actual-expected).toLocaleString('id-ID')"></p>
+                    <label class="mt-3 flex items-center gap-2"><input type="checkbox" required> Saya sudah menghitung uang dan mengonfirmasi saldo akhir.</label>
                     <button class="btn mt-4 w-full">Tutup sif</button>
                 </form>
             </section>

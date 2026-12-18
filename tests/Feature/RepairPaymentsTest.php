@@ -49,6 +49,17 @@ class RepairPaymentsTest extends TestCase
         ])->refresh();
     }
 
+    public function test_reserved_part_cannot_be_sold_at_pos_until_released(): void
+    {
+        $this->approve();
+        $order = ['idempotency_key' => (string) Str::uuid(), 'shift_id' => $this->shift->id, 'order_type' => 'takeaway', 'payment_method' => 'cash', 'paid' => 250000, 'discount' => 0, 'items' => [['product_id' => $this->part->id, 'catalog_key' => Sales::catalogKey($this->part), 'quantity' => 1, 'modifiers' => []]]];
+        $this->postJson('/sales', $order)->assertUnprocessable();
+        $this->assertSame(1, $this->part->refresh()->stock);
+        $this->ticket->update(['status' => 'cancelled']);
+        $this->postJson('/sales', $order)->assertOk();
+        $this->assertSame(0, $this->part->refresh()->stock);
+    }
+
     private function approve(): void
     {
         $labor = Product::factory()->create([

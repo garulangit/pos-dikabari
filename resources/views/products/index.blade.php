@@ -73,6 +73,8 @@
                             <span class="badge bg-slate-100 text-slate-600">Diarsipkan</span>
                         @elseif(! $product->active)
                             <span class="badge bg-slate-100 text-slate-600">Nonaktif</span>
+                        @elseif($product->track_stock && $product->stock <= 0)
+                            <span class="badge bg-amber-50 text-amber-800">Habis</span>
                         @elseif(! $product->available)
                             <span class="badge bg-amber-50 text-amber-800">Tidak tersedia</span>
                         @else
@@ -83,6 +85,7 @@
                         @if($product->archived_at)
                             <form action="{{ route('products.restore', $product->id) }}" method="post">
                                 @csrf
+                                @if($product->active && $product->available)<p class="text-xs">Akan tampil di kasir</p>@endif
                                 <button class="btn-secondary">Pulihkan</button>
                             </form>
                         @else

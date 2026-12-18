@@ -105,6 +105,10 @@ try {
         await modal.getByText('Boba', {exact:false}).click()
         await modal.locator('[type=text]').fill('Gelas kertas')
         await modal.locator('[type=submit]').click()
+        if (width === 1366) {
+            await page.reload()
+            await page.getByText('Gelas kertas').first().waitFor()
+        }
         action = 'Menerapkan diskon'
         if (width < 1024) await button(/Pesanan/).click()
         await page.getByLabel('Diskon (Rp)').fill('1000')
@@ -123,7 +127,15 @@ try {
         assert.ok(await submit.isDisabled())
         await page.evaluate(()=>window.dispatchEvent(new Event('online')))
         action = 'Menyelesaikan transaksi dan memeriksa struk'
+        if (width === 1366) {
+            await page.route('**/sales', async route => {
+                const response = await route.fetch()
+                assert.equal(response.status(), 200)
+                await route.fulfill({status:200, contentType:'text/plain', body:'lost response'})
+            }, {times:1})
+        }
         await submit.click()
+        if (width === 1366) await button('Cek status pembayaran').click()
         await page.waitForURL(/\/sales\/\d+$/)
         const receipt = new URL(page.url()).pathname
         const content = await page.locator('#receipt').innerText()
@@ -134,6 +146,14 @@ try {
         assert.ok(await page.locator('#receipt').isVisible())
         assert.ok(!(await page.locator('#sidebar').isVisible()))
         await page.emulateMedia({media:'screen'})
+        if (width === 1366) {
+            await visit('/pos')
+            await page.locator('a[href*="/shifts/"]').first().click()
+            await page.fill('[name=actual_cash]','125000')
+            await page.locator('form[action$="/close"] [type=checkbox]').check()
+            await button('Tutup sif').click()
+            await page.getByText(/Sif ditutup. Saldo akhir/).waitFor()
+        }
         await finishSession()
         await startSession(width, height)
         await login('owner')

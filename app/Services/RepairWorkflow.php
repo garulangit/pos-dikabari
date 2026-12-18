@@ -113,6 +113,9 @@ final class RepairWorkflow
                 if (isset($item['price']) && ! $flexible && (int) $item['price'] !== $product->price) {
                     throw ValidationException::withMessages(['lines' => 'Harga katalog berubah. Muat ulang sebelum menawarkan biaya.']);
                 }
+                if ($actor->role === 'cashier' && isset($item['price']) && $item['price'] < $product->price) {
+                    throw ValidationException::withMessages(['lines' => 'Harga di bawah katalog memerlukan pemilik.']);
+                }
                 $price = (int) ($item['price'] ?? $product->price);
                 $quantity = (int) $item['quantity'];
                 $total += $price * $quantity;

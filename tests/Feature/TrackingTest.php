@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Product;
 use App\Models\RepairTicket;
 use App\Models\User;
+use App\Services\Sales;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -19,11 +21,13 @@ class TrackingTest extends TestCase
     {
         $owner = User::factory()->create();
 
+        $product = Product::factory()->create(['merchant_id' => $owner->merchant_id, 'price' => 35000, 'track_stock' => true, 'stock' => 2]);
+
         return $this->repairTicket($owner->merchant, $owner, [
             'brand' => 'Model khusus QR', 'serial' => 'IMEI-PRIVATE', 'photo' => 'photos/private.jpg',
             'internal_note' => 'CATATAN PRIVAT', 'public_note' => 'Catatan <b>publik</b>',
             'extra' => ['Catatan' => 'KHUSUS TOKO'], 'status' => 'approval',
-            'lines' => [['name' => 'Jasa pengecekan', 'quantity' => 2, 'price' => 35000, 'catalog_key' => 'FINGERPRINT']],
+            'lines' => [['name' => 'Jasa pengecekan', 'quantity' => 2, 'price' => 35000, 'product_id' => $product->id, 'catalog_key' => Sales::catalogKey($product)]],
             'diagnosis' => 'Periksa mesin', 'approval_token' => Str::random(48),
             'approval_expires_at' => now()->addHour(), 'decision' => 'pending',
             'quote_version' => 2, 'total' => 70000, 'deposit' => 30000,

@@ -129,7 +129,7 @@
                         <div class="flex flex-wrap justify-between"><span>Uang muka {{ $sale->deposit_method === 'cash' ? 'tunai' : 'QRIS' }}</span><span>{{ rp($sale->deposit) }}</span></div>
                         <div class="flex flex-wrap justify-between"><span>Pelunasan</span><span>{{ rp($sale->total - $sale->deposit) }}</span></div>
                     @endif
-                    <div class="flex flex-wrap justify-between"><span>{{ $sale->payment_method === 'cash' ? 'Tunai' : 'QRIS' }}</span><span>{{ rp($sale->paid) }}</span></div>
+                    <div class="flex flex-wrap justify-between"><span>{{ $sale->deposit === $sale->total ? 'Lunas dari uang muka' : ($sale->payment_method === 'cash' ? 'Tunai' : 'QRIS') }}</span><span>{{ rp($sale->deposit === $sale->total ? $sale->total : $sale->paid) }}</span></div>
                     @if($sale->payment_method === 'cash')
                         <div class="flex justify-between"><span>Kembali</span><span>{{ rp($sale->change) }}</span></div>
                     @endif

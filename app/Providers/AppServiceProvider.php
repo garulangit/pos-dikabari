@@ -16,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('pagination');
         if (app()->environment(['production', 'staging'])) {
-            TrustProxies::at('*');
+            TrustProxies::at(array_filter(array_map('trim', explode(',', config('app.trusted_proxies')))));
             TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         }
 

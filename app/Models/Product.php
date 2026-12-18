@@ -22,6 +22,11 @@ class Product extends Model
         return ['flexible_price' => 'boolean', 'price' => 'integer', 'variants' => 'array', 'modifiers' => 'array', 'track_stock' => 'boolean', 'active' => 'boolean', 'available' => 'boolean', 'archived_at' => 'datetime'];
     }
 
+    public function revision(): string
+    {
+        return hash('sha256', json_encode(collect($this->getRawOriginal())->except(['stock', 'updated_at'])->sortKeys(), JSON_THROW_ON_ERROR));
+    }
+
     public function movements(): HasMany
     {
         return $this->hasMany(StockMovement::class);

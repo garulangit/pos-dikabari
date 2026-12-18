@@ -65,8 +65,20 @@
 
             <div class="min-w-0 space-y-4 sm:space-y-5">
                 <section class="card p-4 sm:p-5">
+                    <h2 class="font-bold">Arus pembayaran</h2>
+                    <p class="text-xs text-slate-500">Berdasarkan waktu penerimaan atau pengembalian dana.</p>
+                    @foreach($flows as $method => $entries)
+                        <h3 class="mt-3 font-semibold">{{ $methods[$method] }}</h3>
+                        <dl class="text-sm">
+                            @foreach($entries as $label => $amount)
+                                <div class="flex flex-wrap justify-between gap-1"><dt>{{ $label }}</dt><dd>{{ rp($amount) }}</dd></div>
+                            @endforeach
+                        </dl>
+                    @endforeach
+                </section>
+                <section class="card p-4 sm:p-5">
                     <h2 class="font-bold">Metode pembayaran</h2>
-                    <p class="mt-1 text-xs text-slate-500">Porsi omzet per metode</p>
+                    <p class="mt-1 text-xs text-slate-500">Porsi omzet per metode. Transaksi dengan uang muka dan pelunasan berbeda metode muncul di kedua kelompok.</p>
                     @if ($totals->revenue > 0)
                         <div class="my-5 flex h-3 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                             @foreach ($methods as $key => $method)

@@ -138,7 +138,10 @@ class RepairWorkflowTest extends TestCase
         $this->postJson($this->url.'/penawaran', $this->offer(100000))->assertRedirect();
         $accept = ['decision' => 'approved', 'confirmed' => '1'];
         $this->post($old, $accept)->assertGone();
+        $this->post($this->ticket->refresh()->approvalUrl(), $accept)->assertForbidden();
+        auth()->forgetGuards();
         $this->post($this->ticket->refresh()->approvalUrl(), $accept)->assertOk();
+        $this->actingAs($this->owner);
         $this->progress('repairing')->assertRedirect();
 
         $this->postJson($this->url.'/penawaran', $this->offer(120000))->assertRedirect();
@@ -170,7 +173,9 @@ class RepairWorkflowTest extends TestCase
         $this->progress('cancelled')->assertJsonValidationErrors('status');
         $this->progress('unrepairable')->assertJsonValidationErrors('status');
         $this->postJson($this->url.'/penawaran', $this->offer())->assertRedirect();
+        auth()->forgetGuards();
         $this->post($this->ticket->refresh()->approvalUrl(), ['confirmed' => '1', 'decision' => 'approved'])->assertOk();
+        $this->actingAs($this->owner);
         foreach (['waiting_parts', 'repairing', 'testing', 'ready'] as $status) {
             $this->progress($status)->assertRedirect($this->url);
         }

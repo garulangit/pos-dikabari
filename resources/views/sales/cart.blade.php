@@ -30,7 +30,7 @@
                 <template x-if="line.product.photo"><img alt="" :src="line.product.photo" class="size-12 shrink-0 rounded-xl object-cover"></template>
                 <div class="min-w-0 flex-1 text-sm">
                     <div class="flex flex-wrap justify-between gap-x-1 font-bold">
-                        <span class="wrap-anywhere" x-text="line.product.name"></span>
+                        <span class="wrap-anywhere" x-text="line.product.name + (line.stale ? ' · Pilih ulang' : '')"></span>
                         <span x-text="money(price(line) * line.quantity)"></span>
                     </div>
                     <p class="mt-0.5 text-xs leading-relaxed wrap-anywhere text-slate-600" x-text="description(line)"></p>
@@ -39,9 +39,9 @@
                             <x-icon name="pencil" class="size-3.5"/> <span x-text="line.product.flexible_price ? 'Ubah harga' : 'Catatan'"></span>
                         </button>
                         <div class="flex items-center gap-1">
-                            <button type="button" class="grid size-9 place-items-center rounded-xl border border-slate-200" aria-label="Kurangi jumlah" @click="reduce(i)"><x-icon name="minus" class="size-4"/></button>
+                            <button type="button" class="grid size-11 place-items-center rounded-xl border border-slate-200" aria-label="Kurangi jumlah" @click="reduce(i)"><x-icon name="minus" class="size-4"/></button>
                             <span class="min-w-7 text-center font-semibold" x-text="line.quantity"></span>
-                            <button type="button" class="grid size-9 place-items-center rounded-xl bg-emerald-50 text-emerald-800 disabled:opacity-50" aria-label="Tambah jumlah"
+                            <button type="button" class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-800 disabled:opacity-50" aria-label="Tambah jumlah"
                                     :disabled="line.quantity >= 999 || remaining(line.product) <= 0" @click="line.quantity++"><x-icon name="plus" class="size-4"/></button>
                         </div>
                     </div>
@@ -58,7 +58,7 @@
         <p x-show="count && (total <= 0 || discount < 0 || !Number.isInteger(total))" class="text-xs text-rose-700">Diskon harus dalam rupiah utuh dan kurang dari subtotal.</p>
         <p x-show="total > 999999999999" class="text-xs text-rose-700">Nilai terlalu besar. Pisahkan pesanan.</p>
         <button type="button" class="btn min-h-12 w-full justify-between! text-base!" @click="payment"
-                :disabled="!count || total <= 0 || total > 999999999999 || discount < 0 || !Number.isInteger(total) || offline">
+                :disabled="stale || !count || total <= 0 || total > 999999999999 || discount < 0 || !Number.isInteger(total) || offline">
             <span x-text="offline ? 'Tanpa koneksi' : 'Bayar'"></span><span x-text="money(total)"></span>
         </button>
     </div>

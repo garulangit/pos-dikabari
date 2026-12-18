@@ -150,7 +150,7 @@ final class RepairPayments
                 'refund_shift_id' => $sale->refund_shift_id, 'reason' => $sale->refund_reason,
             ]);
         }
-        $ticket->update(['status' => 'cancelled', 'deposit' => 0, 'warranty_until' => null]);
+        $ticket->update(['status' => 'cancelled', 'deposit' => 0, 'completed_at' => null, 'warranty_until' => null]);
         $ticket->record('cancelled', 'Seluruh pembayaran telah dikembalikan.');
         audit('repair.reversed', ['ticket_id' => $ticket->id, 'sale_id' => $sale->id]);
     }

@@ -13,6 +13,9 @@
         </p>
         <h1 class="mt-2 text-2xl font-extrabold">Penawaran servis</h1>
         <p class="mt-2 font-semibold text-slate-600">{{ $ticket->device }} {{ $ticket->brand }} {{ $ticket->model }}</p>
+        @if ($errors->any()) <p role="alert">{{ $errors->first() }}</p> @endif
+        <p class="mt-3">Garansi {{ $ticket->warranty_days }} hari</p>
+        <p class="whitespace-pre-line">{{ $merchant->repair_terms }}</p>
         @if ($ticket->diagnosis)
             <div class="mt-5 rounded-xl bg-slate-50 p-4">
                 <h2 class="font-bold">Hasil pemeriksaan</h2>

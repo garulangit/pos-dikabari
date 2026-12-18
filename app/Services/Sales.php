@@ -80,6 +80,9 @@ class Sales
                 if ($ticket && $product->kind === 'service' && $product->flexible_price) {
                     $item['service_price'] = $ticket->lines[$index]['price'];
                 }
+                if (! $ticket && $actor->role === 'cashier' && isset($item['service_price']) && $item['service_price'] < $product->price) {
+                    $this->reject('Harga jasa di bawah harga katalog memerlukan pemilik.');
+                }
                 $line = $this->priceLine($product, $item);
                 if ($ticket && $line['price'] !== $ticket->lines[$index]['price']) {
                     $this->reject('Harga berbeda dengan penawaran yang disetujui.');
@@ -88,6 +91,9 @@ class Sales
                 $subtotal += $line['price'] * $line['quantity'];
             }
 
+            if ($actor->role === 'cashier' && $subtotal * $merchant->cashier_discount < $data['discount'] * 100) {
+                $this->reject('Diskon melampaui batas kasir. Hubungi pemilik.');
+            }
             $total = $subtotal - $data['discount'];
             if ($total < 1 || $total > 999_999_999_999) {
                 $this->reject('Total setelah diskon harus Rp1 hingga Rp999.999.999.999.');
@@ -134,14 +140,19 @@ class Sales
             ]);
 
             $sale->items()->createMany($lines);
+            $held = Reservations::quantities($merchant->id, $ticket?->id);
             foreach ($lines as $line) {
                 if ($line['track_stock']) {
                     $product = $products->get($line['product_id']);
-                    if ($merchant->prevent_negative && $product->stock < $line['quantity']) {
+                    $reserved = $held[$product->id] ?? 0;
+                    if (($merchant->prevent_negative || $reserved) && $product->stock < $reserved + $line['quantity']) {
                         $this->reject("Stok {$product->name} tidak cukup. Kurangi jumlah pesanan.");
                     }
                     $this->move($actor, $product, $sale, -$line['quantity'], 'sale');
                 }
+            }
+            if ($data['discount']) {
+                audit('sale.discount', ['sale_id' => $sale->id, 'amount' => $data['discount']]);
             }
             audit('sale.completed', ['sale_id' => $sale->id, 'shift_id' => $shift->id]);
 

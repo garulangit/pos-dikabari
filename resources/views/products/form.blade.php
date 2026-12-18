@@ -11,6 +11,9 @@
     <form x-data="{ kind: {{ Js::from($value('kind')) }}, track: {{ Js::from((bool) $value('track_stock')) }} }"
           action="{{ $product->exists ? route('products.update', $product->id) : route('products.store') }}" method="post" enctype="multipart/form-data">
         @csrf
+        @if($product->exists)
+            <input type="hidden" name="revision" value="{{ old('revision',$product->revision()) }}">
+        @endif
         @if($product->exists) @method('PUT') @endif
         <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
             <div class="min-w-0 space-y-5">
@@ -142,6 +145,9 @@
             <summary class="cursor-pointer font-semibold text-red-700">Arsipkan item</summary>
             <form class="mt-3 flex flex-wrap items-center justify-between gap-3" method="post" action="{{ route('products.archive', $product->id) }}">
                 @csrf
+                @if($product->track_stock && $product->stock)
+                    <p class="font-bold">Masih ada saldo stok {{ $product->stock }} unit.</p>
+                @endif
                 <p>Item akan disembunyikan dari kasir. Riwayat transaksi tetap tersimpan. Item bisa dipulihkan dari arsip.</p>
                 <button class="btn-danger">Ya, arsipkan</button>
             </form>

@@ -39,9 +39,9 @@
         if($shop && !in_array($shop->status(),['active','trial'])) $links=[];
         $links['settings.index']=['Pengaturan','settings'];
     @endphp
-    <div class="no-print fixed inset-0 z-40 bg-slate-950/30 lg:hidden" x-cloak x-show="menu" @click="menu=false"></div>
-    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 flex w-60 flex-col overflow-y-auto border-r bg-white lg:!flex" x-show="menu" style="display:none">
-        <div class="flex min-h-16 items-center justify-between px-5"><a href="{{ route(array_key_first($links)) }}"><x-brand /></a><button class="lg:hidden p-1" @click="menu=false" aria-label="Tutup menu"><x-icon name="x" class="size-5"/></button></div>
+    <div class="no-print fixed inset-0 z-40 bg-slate-950/30 {{ request()->routeIs('pos') ? '' : 'lg:hidden' }}" x-cloak x-show="menu" @click="menu=false"></div>
+    <aside id="sidebar" class="no-print fixed inset-y-0 left-0 z-50 flex w-60 flex-col overflow-y-auto border-r bg-white {{ request()->routeIs('pos') ? '' : 'lg:!flex' }}" x-show="menu" style="display:none">
+        <div class="flex min-h-16 items-center justify-between px-5"><a href="{{ route(array_key_first($links)) }}"><x-brand /></a><span class="text-xs">1.0.1</span><button class="{{ request()->routeIs('pos') ? '' : 'lg:hidden' }} p-1" @click="menu=false" aria-label="Tutup menu"><x-icon name="x" class="size-5"/></button></div>
         <div class="mx-4 my-4 flex items-center gap-3 rounded-xl border p-3">
             <div class="rounded-lg bg-emerald-50 p-2 text-emerald-700"><x-icon name="store" class="size-5"/></div>
             <div class="min-w-0"><div class="truncate text-sm font-bold">{{ $shop?->name ?? 'DIKABARI' }}</div>
@@ -60,9 +60,9 @@
             <form action="{{ route('logout') }}" method="post">@csrf<button class="flex min-h-11 w-full items-center gap-3 rounded-xl px-4 font-semibold text-slate-600 hover:bg-rose-50 hover:text-rose-700"><x-icon name="log-out" class="size-5"/> Keluar</button></form>
         </div>
     </aside>
-    <div class="lg:pl-60 print:!pl-0">
+    <div class="{{ request()->routeIs('pos') ? '' : 'lg:pl-60' }} print:!pl-0">
         <header class="no-print sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-white px-4 sm:px-6 lg:px-8">
-            <button @click="menu=true" aria-controls="sidebar" :aria-expanded="menu" aria-label="Buka menu" class="-ml-2 p-2 lg:hidden"><x-icon name="menu" class="size-6"/></button>
+            <button @click="menu=true" aria-controls="sidebar" :aria-expanded="menu" aria-label="Buka menu" class="-ml-2 p-2 {{ request()->routeIs('pos') ? '' : 'lg:hidden' }}"><x-icon name="menu" class="size-6"/></button>
             <h1 class="truncate text-lg font-extrabold sm:text-xl">{{ $title }}</h1>
             <span class="ml-auto hidden items-center gap-2 px-3 text-xs text-slate-500 sm:flex" x-show="connected"><span class="size-2 rounded-full bg-emerald-500"></span>Terhubung</span>
             <a href="{{ route('settings.index') }}" class="ml-auto flex items-center gap-2.5 sm:ml-2 sm:border-l sm:pl-5" aria-label="Pengaturan akun">
