@@ -10,6 +10,7 @@ use App\Notifications\PasswordReset;
 use App\Rules\AccountPassword;
 use App\Services\AccountSecurity;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -29,7 +30,7 @@ final class AuthController extends Controller
         return view('auth.login', ['admin' => Access::rolesForHost($request) === ['superadmin']]);
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(Request $request): RedirectResponse|JsonResponse
     {
         if ($request->has('username')) {
             $request->merge(['email' => $request->input('username')]);
@@ -102,20 +103,25 @@ final class AuthController extends Controller
         return redirect()->route('login')->with('success', 'Pendaftaran diterima. Tunggu persetujuan admin sebelum masuk.');
     }
 
-    private function signedIn(Request $request): RedirectResponse
+    private function signedIn(Request $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         $request->session()->regenerate();
         $request->session()->put('account_version', $user->session_version);
-        if ($user->role !== 'superadmin' && ! in_array($user->merchant->status(), ['trial', 'active'], true)) {
-            return redirect()->route('settings.index');
-        }
-
-        return redirect()->route(match ($user->role) {
+        $destination = match ($user->role) {
             'superadmin' => 'admin.index',
             'cashier' => 'pos',
             'owner' => 'dashboard',
-        });
+        };
+        if ($user->role !== 'superadmin' && ! in_array($user->merchant->status(), ['trial', 'active'], true)) {
+            $destination = 'settings.index';
+        }
+
+        $path = route($destination, [], false);
+
+        return $request->expectsJson()
+            ? response()->json(['destination' => $path])
+            : new RedirectResponse($path, 303);
     }
 
     public function logout(Request $request): RedirectResponse

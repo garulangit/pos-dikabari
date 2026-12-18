@@ -111,6 +111,16 @@ class AccountTest extends TestCase
         $this->get('/settings?tab=audit')->assertOk()->assertSee('account.manual_reset');
     }
 
+    public function test_login_returns_local_destination_even_when_proxy_scheme_is_missing(): void
+    {
+        config(['app.url' => 'https://pos.example.test']);
+        $owner = User::factory()->create(['username' => 'pemilik']);
+        $this->postJson('http://pos.example.test/login', ['email' => 'pemilik', 'password' => 'password'])
+            ->assertOk()->assertExactJson(['destination' => '/dashboard']);
+        $this->assertAuthenticatedAs($owner);
+        $this->get('http://pos.example.test/dashboard')->assertOk();
+    }
+
     public function test_login_rate_limit_blocks_correction_until_timeout(): void
     {
         $user = User::factory()->create();
