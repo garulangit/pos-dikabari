@@ -1,6 +1,12 @@
 # Catatan perubahan
 
 ## Belum dirilis
+### Kandidat 1.0.1 · 18 Desember 2026
+
+- Pendaftaran username, persetujuan trial atau langganan, pemulihan akun dan log aktivitas.
+- Pemulihan checkout, konfirmasi sif, batas diskon, stok servis yang dicadangkan dan laporan arus pembayaran.
+- Ada migrasi database. Baca [catatan rilis dan batas pengujian](docs/RELEASE-1.0.1.md) sebelum staging.
+
 
 Lihat [roadmap](docs/ROADMAP.md) untuk status implementasi dan rencana verifikasi.
 

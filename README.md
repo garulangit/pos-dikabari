@@ -4,7 +4,7 @@ Aplikasi kasir web berbahasa Indonesia untuk usaha kuliner, toko, dan bengkel. S
 
 [**Lihat semua layar**](docs/FEATURES.md) · [**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan perubahan**](CHANGELOG.md)
 
-> **Cabang `upgrade/php-8.6`** menggunakan PHP 8.6.1 dan mencakup modul servis dari `feature/servis`. Pemilik mengaktifkan servis per toko. Versi dasar 1.0.0 berstatus kandidat staging. Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
+> **Kandidat 1.0.1** dari `upgrade/php-8.6` menggunakan PHP 8.6.1 dan mencakup modul servis dari `feature/servis`. Pemilik mengaktifkan servis per toko. Lihat [perubahan, migrasi dan verifikasi 1.0.1](docs/RELEASE-1.0.1.md). Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
 
 ## Feature Showcase
 
