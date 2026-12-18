@@ -1,6 +1,6 @@
-# DIKABARI POS 1.0.1 untuk staging
+# DIKABARI POS 1.0.1
 
-Cabang `fix/v1.0.1-2026-12-18` berangkat dari `upgrade/php-8.6` pada `3588d2c`. Gunakan PHP 8.6.1, Node 24 dan lockfile dari cabang ini. Jangan gunakan runtime PHP 8.4 atau aset dari rilis sebelumnya.
+Rilis ini sudah digabungkan ke `main` melalui PR #1 pada 18 Desember 2026 dan terpasang di staging; produksi belum dirilis. Gunakan PHP 8.6.1, Node 24 dan lockfile dari `main`. Jangan gunakan runtime PHP 8.4 atau aset dari rilis sebelumnya.
 
 ## Perubahan operasional
 
@@ -14,7 +14,7 @@ Cabang `fix/v1.0.1-2026-12-18` berangkat dari `upgrade/php-8.6` pada `3588d2c`. 
 
 ## Urutan staging
 
-1. Ikuti [prosedur deployment](DEPLOYMENT.md) untuk membangun image dari cabang ini, dengan konfigurasi dan volume staging terpisah. Jalankan `scripts/verify-image.sh` terhadap image aktual. Tinjau `APP_URL`, `ADMIN_URL`, HTTPS, cookie serta `TRUSTED_PROXIES`. Batasi CIDR ke reverse proxy yang digunakan.
+1. Ikuti [prosedur deployment](DEPLOYMENT.md) untuk membangun image dari `main`, dengan konfigurasi dan volume staging terpisah. Jalankan `scripts/verify-image.sh` terhadap image aktual. Tinjau `APP_URL`, `ADMIN_URL`, HTTPS, cookie serta `TRUSTED_PROXIES`. Batasi CIDR ke reverse proxy yang digunakan.
 2. Hentikan penulisan dan verifikasi cadangan database serta unggahan. Simpan APP_KEY dan image sebelumnya. Migrasi `2026_12_18_000001_registration` membangun ulang tabel pengguna SQLite untuk mengizinkan email kosong, mempertahankan role dan indeks, serta menambahkan username, persetujuan dan batas diskon. Jalankan `php artisan migrate --force` dengan konfigurasi target sebelum membuka trafik. Jangan jalankan seeder atau migrate:fresh di staging.
 3. Periksa status migrasi, `PRAGMA foreign_key_check` (nol baris), jumlah akun, stok, omzet dan riwayat, lalu cek respons /up melalui origin dan domain. Bila gagal, hentikan penulisan. Pulihkan cadangan ke volume baru dan gunakan image lama dengan APP_KEY yang sama. Tidak ada rollback otomatis yang dapat membuat email untuk akun baru.
 4. Ulangi [serah terima staging](STAGING-HANDOFF.md) dengan akun uji terpisah. Rekam waktu, versi, status HTTP dan hasil aktual. Jangan mencatat sandi, token atau URL privat. Bandingkan upstream dan tunnel saat terjadi 502/1033.

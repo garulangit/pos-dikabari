@@ -1,7 +1,8 @@
 # Catatan perubahan
 
-## Belum dirilis
-### Kandidat 1.0.1 · 18 Desember 2026
+## 1.0.1 · 18 Desember 2026
+
+Sudah digabungkan ke `main` melalui PR #1 dan terpasang di staging pada 18 Desember 2026. Produksi belum dirilis.
 
 - Pendaftaran username, persetujuan trial atau langganan, pemulihan akun dan log aktivitas.
 - Pemulihan checkout, konfirmasi sif, batas diskon, stok servis yang dicadangkan dan laporan arus pembayaran.
@@ -12,7 +13,7 @@ Lihat [roadmap](docs/ROADMAP.md) untuk status implementasi dan rencana verifikas
 
 ### PHP 8.6.1
 
-- Cabang `upgrade/php-8.6` dibangun dari `feature/servis`. Persyaratan PHP di Composer naik dari `^8.4` menjadi `^8.6.1`. Docker memakai PHP 8.6.1 dengan ekstensi GD dan mbstring. GitHub Actions menguji seri 8.6 dengan batas minimum 8.6.1.
+- Persyaratan PHP di Composer naik dari `^8.4` menjadi `^8.6.1`. Docker memakai PHP 8.6.1 dengan ekstensi GD dan mbstring. GitHub Actions menguji seri 8.6 dengan batas minimum 8.6.1.
 - Aktifkan PHP 8.6.1 sebelum memasang dependensi dan bangun ulang image untuk instalasi Docker. Peningkatan PHP tidak menambah migrasi database.
 
 ### Servis dan katalog
