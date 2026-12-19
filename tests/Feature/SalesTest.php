@@ -64,6 +64,23 @@ class SalesTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson($url)->assertJsonPath('receipt', null);
     }
 
+    public function test_terminal_suggestions_only_use_current_users_completed_sales_and_available_items(): void
+    {
+        $shift = $this->open($this->cashier);
+        $config = fn () => $this->get('/pos')->assertOk()->viewData('config');
+        $first = $config();
+        $this->assertSame([], $first['frequent']);
+        $this->postJson('/sales', $this->order($shift))->assertOk();
+        $this->assertSame([$this->product->id], $config()['frequent']);
+        $this->assertSame($first['draftScope'], $config()['draftScope']);
+        $this->open($this->owner);
+        $this->assertNotSame($first['draftScope'], $config()['draftScope']);
+        $this->assertSame([], $config()['frequent']);
+        $this->actingAs($this->cashier);
+        $this->product->update(['available' => false]);
+        $this->assertSame([], $config()['frequent']);
+    }
+
     private function reversal(Shift $shift): array
     {
         return ['status' => 'refunded', 'reason' => 'Pesanan tertukar', 'shift_id' => $shift->id, 'confirmed' => true];

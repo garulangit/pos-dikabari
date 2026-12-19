@@ -5,6 +5,8 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
+        "test:pwa": "node tests/pwa.mjs",
+        "test:drafts": "node tests/draft-store.mjs",
         "test:browser": "node tests/browser.mjs",
         "test:repairs": "node tests/repair-browser.mjs"
     },
@@ -18,5 +20,5 @@
         "vite": "^8.0.0"
     },
     "name": "dikabari-pos",
-    "version": "1.0.1"
+    "version": "1.0.2"
 }

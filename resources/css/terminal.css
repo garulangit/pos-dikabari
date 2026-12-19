@@ -1,0 +1,42 @@
+/* Keep fixed controls usable on phones with a home indicator. */
+.pos-safe-bottom { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.pos-products { display: grid; gap: .625rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pos-products[data-display="list"] { grid-template-columns: minmax(0, 1fr); }
+.pos-products[data-display="compact"] { gap: .5rem; }
+.pos-products[data-display="compact"] .pos-info { padding-top: 2.75rem; }
+.pos-products[data-display="compact"] .pos-stock { top: .875rem; }
+.pos-products[data-display="list"] .pos-info { flex-flow: row wrap; align-items: center; padding: .75rem 3.125rem .75rem 1rem; gap: .25rem 1rem; }
+.pos-products[data-display="list"] .pos-name { flex: 1 1 40%; }
+.pos-products[data-display="list"] .pos-stock { position: static; order: 1; }
+.pos-products[data-display="list"] .pos-price { order: 2; }
+.pos-products[data-display="list"] .pos-favorite { top: calc(50% - 1.5rem); }
+.pos-products[data-display="photo"] .pos-photo { height: clamp(5rem, 11dvh, 7.5rem); }
+.pos-products .pos-photo img { object-fit: contain; }
+.pos-terminal button { touch-action: manipulation; }
+.pos-terminal .pos-categories { scrollbar-width: thin; }
+.pos-terminal .pos-categories button { min-height: 3rem; }
+@media (max-width: 24rem) {
+    .pos-terminal .pos-categories { gap: .375rem; }
+    .pos-terminal .pos-categories button { padding-inline: .5rem; font-size: .8125rem; }
+}
+@media (min-width: 30rem) {
+    .pos-products { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 40rem) {
+    .pos-products { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 50rem) and (max-width: 63.999rem), (min-width: 74rem) {
+    .pos-products { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 88rem) {
+    .pos-products { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (max-width: 63.999rem) {
+    body:has(.pos-sheet-open) { overflow: hidden; }
+}
+body:has(.pos-focused) > div > header { display: none; }
+.pos-focused .pos-toolbar { top: 0; }
+@media (min-width: 64rem) {
+    .pos-focused .pos-cart { top: 1rem; height: calc(100dvh - 2rem); }
+}
+.pos-favorite[aria-pressed="true"] svg { fill: currentColor; }

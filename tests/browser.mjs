@@ -1,4 +1,6 @@
 // Disposable loopback app. Never read from or seed the developer's database.
+import { uploadQris, checkQris } from './qris.mjs'
+import { DatabaseSync } from 'node:sqlite'
 import { chromium } from 'playwright'
 import { execFileSync, spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -31,6 +33,7 @@ const issues = []
 let browser, server, page
 let action = 'Menyiapkan database sementara'
 const httpFailures = []
+let expectRejectedSale = false
 
 try {
     writeFileSync(env.DB_DATABASE,'')
@@ -51,9 +54,14 @@ try {
         page = await browser.newPage({ baseURL, viewport: {width, height}, locale: 'id-ID', timezoneId: 'Asia/Jakarta' })
         page.setDefaultTimeout(15000)
         page.on('pageerror', e => issues.push(e.message))
-        page.on('console', m => { if(m.type() === 'error') issues.push(m.text().slice(0,150)) })
+        page.on('console', m => {
+            if (m.type() !== 'error') return
+            if (expectRejectedSale && m.text().includes('422') && m.location().url === baseURL + '/sales') return
+            issues.push(m.text().slice(0,150))
+        })
         page.on('response', response => {
             if (response.status() < 400) return
+            if (expectRejectedSale && response.url() === baseURL + '/sales' && response.status() === 422) return
             const failure = response.status() + ' ' + response.request().resourceType()
             httpFailures.push(failure)
             issues.push(failure + ' ' + new URL(response.url()).pathname)
@@ -91,6 +99,25 @@ try {
     for (const [width,height] of [[390,844],[768,1024],[1366,900]]) {
         await startSession(width, height)
         for(const path of ['/','/privasi','/ketentuan','/register']) await visit(path)
+        if (width === 390) {
+            await visit('/login')
+            const picker = page.locator('[data-theme-picker]').first()
+            await picker.selectOption('dark')
+            await page.reload()
+            assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
+            await picker.selectOption('light')
+            assert.equal(await page.locator('html').getAttribute('data-theme'), 'light')
+            await page.emulateMedia({colorScheme:'dark'})
+            await picker.selectOption('system')
+            await page.waitForSelector('html[data-theme=dark]')
+        }
+        if (width === 1366) {
+            const db = new DatabaseSync(env.DB_DATABASE)
+            db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<500)
+                INSERT INTO products (merchant_id, name, category, price, cost, barcode)
+                SELECT (SELECT merchant_id FROM products LIMIT 1), 'Z Produk '||i, 'Simulasi', 5000, 3000, 900000+i FROM n`)
+            db.close()
+        }
         await login('cashier')
         await visit('/pos')
         action = 'Memuat foto produk dari penyimpanan privat'
@@ -98,6 +125,40 @@ try {
         const photo = coffee.locator('img')
         await photo.scrollIntoViewIfNeeded()
         await photo.evaluate(image => image.decode())
+        assert.ok(await page.locator('#sidebar').isHidden())
+        if (width === 1366) {
+            action = 'Memindai produk di luar 48 kartu pertama dan memeriksa perubahan harga'
+            assert.equal(await page.locator('button.card').count(), 48)
+            await button('Tampilkan lebih banyak').click()
+            await page.waitForFunction(() => document.querySelectorAll('button.card').length === 96)
+            await page.keyboard.press('F2')
+            await page.keyboard.insertText('900500')
+            await page.keyboard.press('Enter')
+            await button(/Bayar.*5.000/).waitFor()
+            await button('Tahan pesanan').click()
+            await button('Simpan pesanan').click()
+            await page.locator('dialog[open]').waitFor({state:'hidden'})
+            const db = new DatabaseSync(env.DB_DATABASE)
+            db.exec("UPDATE products SET price=6000 WHERE barcode='900500'")
+            db.close()
+            await page.reload()
+            await button(/^Tersimpan$/).click()
+            await button('Lanjutkan').click()
+            await button('Tinjau perubahan').waitFor()
+            assert.ok(await button(/Bayar.*5.000/).isDisabled())
+            await button('Tinjau perubahan').click()
+            await page.getByText(/Rp5.000 → Rp6.000/).waitFor()
+            await button('Terima perubahan').click()
+            await button(/Bayar.*6.000/).waitFor()
+            await button('Kurangi jumlah').click()
+            await button('Favoritkan Es Kopi Susu').click()
+            await button('Tampilan kasir').click()
+            await button('Ringkas').click()
+            await page.reload()
+            await page.getByRole('button', {name:'Favorit', exact:true}).click()
+            await coffee.waitFor()
+            assert.equal(await page.locator('button.card').count(), 1)
+        }
         action = 'Memilih menu dan topping'
         await coffee.click()
         const modal = page.locator('dialog[open]')
@@ -106,11 +167,38 @@ try {
         await modal.locator('[type=text]').fill('Gelas kertas')
         await modal.locator('[type=submit]').click()
         if (width === 1366) {
+            action = 'Menahan pesanan saat offline dan melanjutkan setelah muat ulang'
+            await page.evaluate(()=>window.dispatchEvent(new Event('offline')))
+            await button('Tahan pesanan').click()
+            await page.locator('[x-ref="holdLabel"]').fill('Meja 7')
+            await button('Simpan pesanan').click()
+            await modal.waitFor({state:'hidden'})
+            await page.reload()
+            await button(/^Tersimpan$/).click()
+            await modal.getByText('Meja 7').waitFor()
+            await button('Lanjutkan').click()
+            await modal.waitFor({state:'hidden'})
+            await page.getByText('Gelas kertas').first().waitFor()
             await page.reload()
             await page.getByText('Gelas kertas').first().waitFor()
         }
         action = 'Menerapkan diskon'
         if (width < 1024) await button(/Pesanan/).click()
+        await button('Lainnya').click()
+        if (width === 1366) {
+            action = 'Memperbaiki diskon yang ditolak server tanpa kehilangan pesanan'
+            await page.getByLabel('Diskon (Rp)').fill('5000')
+            await button(/Bayar.*21.000/).click()
+            await button('Uang pas').click()
+            expectRejectedSale = true
+            const rejected = page.waitForResponse(response => response.url() === baseURL + '/sales')
+            await button('Selesaikan pembayaran').click()
+            assert.equal((await rejected).status(), 422)
+            await modal.getByText(/Diskon melampaui/).waitFor()
+            await modal.getByRole('button', {name:'Tutup'}).click()
+            expectRejectedSale = false
+            await page.getByText('Gelas kertas').first().waitFor()
+        }
         await page.getByLabel('Diskon (Rp)').fill('1000')
         await button(/Bayar.*25.000/).click()
         action = 'Memilih pembayaran dan memeriksa status jaringan'
@@ -118,7 +206,10 @@ try {
         if(width===768) {
             await button('QRIS').click()
             assert.ok(await submit.isDisabled())
+            await checkQris(modal.locator('img[alt^="QRIS statis"]'))
+            await modal.getByText('Menunggu konfirmasi').waitFor()
             await modal.getByRole('checkbox').check()
+            await modal.getByText('Dikonfirmasi kasir').waitFor()
         } else {
             await modal.getByRole('spinbutton').fill('50000')
             await modal.getByText('Kembalian').waitFor()
@@ -135,7 +226,11 @@ try {
             }, {times:1})
         }
         await submit.click()
-        if (width === 1366) await button('Cek status pembayaran').click()
+        if (width === 1366) {
+            await button('Cek status pembayaran').waitFor()
+            await page.reload()
+            await button('Cek status pembayaran').click()
+        }
         await page.waitForURL(/\/sales\/\d+$/)
         const receipt = new URL(page.url()).pathname
         const content = await page.locator('#receipt').innerText()
@@ -170,6 +265,8 @@ try {
         await button('Catat pengembalian').click()
         await page.locator('#receipt').getByText('Dana dikembalikan').waitFor()
         if (width===390) {
+            action = 'Memeriksa unggahan QRIS privat'
+            await uploadQris(page, password)
             await visit('/products/create')
             action = 'Membuat produk dengan pilihan dan stok'
             for(const [key,value] of Object.entries({name:'Teh Uji',category:'Teh',price:'7000',cost:'2000'})) await page.fill('#'+key,value)

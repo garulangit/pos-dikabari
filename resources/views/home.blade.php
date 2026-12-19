@@ -1,20 +1,21 @@
 <x-layout title="Kasir simpel. Bisnis terkendali." public>
 <div class="bg-white overflow-clip">
     <header class="relative z-10 border-b border-emerald-950/5 bg-white">
-        <nav aria-label="Navigasi utama" class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-8">
-            <a href="#utama" class="flex"><x-brand /></a>
+        <nav aria-label="Navigasi utama" class="mx-auto flex max-w-6xl items-center justify-between px-2 py-4 sm:px-8">
+            <a href="#utama" class="flex max-[410px]:[&>span]:text-sm max-[410px]:[&_img]:size-6"><x-brand /></a>
             <div class="hidden items-center gap-9 text-sm font-semibold text-slate-600 md:flex">
                 <a class="hover:text-emerald-700" href="#fitur">Fitur</a>
                 <a class="hover:text-emerald-700" href="#harga">Harga</a>
                 <a class="hover:text-emerald-700" href="#pertanyaan">Tanya jawab</a>
             </div>
-            <div class="flex items-center gap-4 sm:gap-6">
+            <div class="flex items-center gap-1 sm:gap-4">
                 @auth
-                    <a class="btn" href="{{ route(match(auth()->user()->role){'superadmin'=>'admin.index','owner'=>'dashboard',default=>'pos'}) }}">Buka aplikasi</a>
+                    <a class="btn max-[420px]:!px-2 max-[420px]:!text-xs" href="{{ route(match(auth()->user()->role){'superadmin'=>'admin.index','owner'=>'dashboard',default=>'pos'}) }}">Buka aplikasi</a>
                 @else
                     <a class="py-2 font-bold text-emerald-950 hover:text-emerald-700" href="{{ route('login') }}">Masuk</a>
                     <a class="btn hidden sm:inline-flex" href="{{ route('register') }}">Daftar usaha <x-icon name="arrow-up-right" class="size-4"/></a>
                 @endauth
+                <x-theme />
                 <button aria-label="Menu" :aria-expanded="menu" @click="menu=!menu" class="p-1 md:hidden"><x-icon name="menu" class="size-6"/></button>
             </div>
         </nav>
@@ -24,7 +25,7 @@
     </header>
     <main id="utama">
         <section class="relative px-4 pt-12 text-center sm:pt-16">
-            <div class="pointer-events-none absolute inset-0 bg-linear-to-b from-[#f9fffa] via-[#e9faf0] to-white"></div>
+            <div class="home-glow pointer-events-none absolute inset-0 bg-linear-to-b from-[#f9fffa] via-[#e9faf0] to-white"></div>
             <div class="relative mx-auto max-w-6xl">
                 @include('doodles')
                 <div class="mx-auto inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-800">

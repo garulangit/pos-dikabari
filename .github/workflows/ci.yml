@@ -42,6 +42,8 @@ jobs:
           fi
       - run: npm run test:browser
       - run: npm run test:repairs
+      - run: npm run test:pwa
+      - run: npm run test:drafts
       - run: composer audit --locked
       - run: npm audit --audit-level=high
       - name: Validate deployment configuration

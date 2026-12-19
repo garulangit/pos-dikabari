@@ -35,5 +35,6 @@
                 </p>
             @endunless
         </section>
+        <x-pwa-install />
     </div>
 </x-layout>

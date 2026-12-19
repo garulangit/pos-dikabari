@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#06362e">
     <title>@yield('title') · {{ $merchant->name }}</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <x-theme-init />
     @vite('resources/css/app.css')
 </head>
 <body class="min-h-dvh [overflow-wrap:anywhere]">
@@ -24,6 +25,7 @@
                 <p class="text-xs font-bold uppercase tracking-widest text-emerald-200">Layanan servis</p>
                 <p class="mt-1 text-xl font-extrabold tracking-tight">{{ $merchant->name }}</p>
             </div>
+            <div class="ml-auto"><x-theme /></div>
         </div>
     </header>
     <main class="mx-auto -mt-10 max-w-lg space-y-4 px-4">

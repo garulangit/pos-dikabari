@@ -9,6 +9,34 @@ use Illuminate\Validation\ValidationException;
 
 final class MerchantImage
 {
+    // Called only after merchant and image access checks. Older products need no backfill.
+    public static function thumbnail(string $path): string
+    {
+        $disk = Storage::disk('local');
+        $target = 'thumbnails/'.$path;
+        if ($disk->exists($target)) {
+            return $target;
+        }
+        $image = @imagecreatefromjpeg($disk->path($path));
+        if (! $image || imagesx($image) <= 320) {
+            return $path;
+        }
+        $small = imagescale($image, 320);
+        if (! $small) {
+            return $path;
+        }
+        ob_start();
+        $ok = imagejpeg($small, null, 82);
+        $bytes = ob_get_clean();
+        $tmp = $target.'.'.Str::uuid();
+        if ($ok && $bytes && $disk->put($tmp, $bytes) && $disk->move($tmp, $target)) {
+            return $target;
+        }
+        $disk->delete($tmp);
+
+        return $path;
+    }
+
     /** Input must pass the controller's dimensions, size and MIME rules before decoding. */
     public static function store(UploadedFile $file, int $merchantId, bool $logo = false, bool $repair = false): string
     {

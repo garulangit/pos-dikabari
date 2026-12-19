@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Product;
 use App\Models\RepairTicket;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\User;
 use App\Services\Reservations;
 use App\Services\Sales;
@@ -23,25 +24,36 @@ class SaleController extends Controller
     {
         $actor = $request->user();
         $shift = $this->sales->currentShift($actor);
-        $held = Reservations::quantities($actor->merchant_id);
+        $held = $shift ? Reservations::quantities($actor->merchant_id) : [];
+        $fields = [
+            'id', 'name', 'category', 'price', 'sku', 'barcode', 'description',
+            'variants', 'modifiers', 'stock', 'track_stock', 'kind', 'flexible_price',
+        ];
         $products = $shift
             ? Product::forMerchant($actor->merchant_id)
                 ->where('active', true)->where('available', true)->whereNull('archived_at')
-                ->orderBy('name')->get()
-                ->map(fn (Product $product) => $product->only([
-                    'id', 'name', 'category', 'price', 'sku', 'barcode', 'description',
-                    'variants', 'modifiers', 'stock', 'track_stock', 'kind', 'flexible_price',
-                ]) + [
+                ->orderBy('name')->orderBy('id')->get([...$fields, 'image'])
+                ->map(fn (Product $product) => $product->only($fields) + [
                     'kind_label' => Product::KINDS[$product->kind],
                     'reserved' => $held[$product->id] ?? 0,
-                    'photo' => $product->image ? route('products.image', $product->id) : null,
+                    'photo' => $product->image ? route('products.image', ['id' => $product->id, 'thumbnail' => 1], false) : null,
                     'key' => Sales::catalogKey($product),
                 ])
             : collect();
+        // Rank only the operator's own completed sales. Do not expose volumes to other staff.
+        $frequent = $shift ? SaleItem::forMerchant($actor->merchant_id)
+            ->whereIn('sale_id', Sale::forMerchant($actor->merchant_id)
+                ->where('user_id', $actor->id)->where('status', 'completed')
+                ->where('created_at', '>=', now()->subDays(30))->select('id'))
+            ->groupBy('product_id')->orderByRaw('SUM(quantity) DESC')->orderBy('product_id')
+            ->limit(24)->pluck('product_id')->intersect($products->pluck('id'))->values()->all() : [];
+        $account = [$actor->merchant_id, $actor->id, $actor->session_version];
         $config = [
+            'frequent' => $frequent,
+            'draftScope' => hash_hmac('sha256', implode(':', [...$account, $shift?->id]), config('app.key')),
             'products' => $products,
             'strict' => $actor->merchant->prevent_negative,
-            'account' => [$actor->merchant_id, $actor->id, $actor->session_version],
+            'account' => $account,
             'shiftId' => $shift?->id,
             'token' => csrf_token(),
             'uuid' => (string) Str::uuid(),
