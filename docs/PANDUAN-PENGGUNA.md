@@ -37,10 +37,19 @@ Masuk dengan akun sendiri agar penjualan tercatat atas nama yang benar. Hitung u
 
 Jika layar menampilkan **Sif Anda aktif**, pilih **Ke kasir**. Kasir hanya melihat transaksi sendiri dan hanya dapat memeriksa serta menutup sifnya sendiri. Pemilik juga dapat memeriksa dan menutup sif petugas lain di usaha yang sama. Jika Servis aktif, pemilik dan kasir bisa menangani tiket serta pelanggan bersama di toko yang sama.
 
+## Siapkan layar kasir
+
+- Buka **Tampilan kasir** lewat ikon kotak. Pilih **Foto**, **Ringkas** atau **Daftar**. Di ponsel, **Layar penuh** juga ada di sini. Tekan bintang untuk menandai favorit. **Sering dijual** memakai transaksi selesai akun sendiri dalam 30 hari terakhir.
+- Pilih ikon tema di bagian atas untuk **Terang**, **Gelap** atau **Ikuti sistem**. Pilihan berlaku di peramban itu.
+- Gunakan **Pasang aplikasi** di halaman masuk atau **Pengaturan → Keamanan**. Di iPhone dan iPad gunakan Safari, lalu **Bagikan → Tambah ke Layar Utama**. Selesaikan pembayaran sebelum memasang pembaruan.
+- Untuk menunggu pelanggan, ketuk **Tahan pesanan**, beri nama singkat dan pilih **Simpan pesanan**. Buka ikon riwayat **Tersimpan** untuk melanjutkan. Jika ada pesanan aktif, pesanan itu otomatis ditahan saat ditukar. Maksimal 20 pesanan dapat ditahan. Periksa perubahan harga sebelum menerima pembayaran.
+- Pesanan tersimpan di perangkat dan peramban yang sama selama akun, versi sesi dan sif masih sama. Selesaikan semua pesanan sebelum menutup sif. Draf biasa kedaluwarsa setelah tujuh hari. Menghapus data situs juga menghapus pesanan lokal.
+- Saat offline, tetap di halaman kasir yang sudah terbuka untuk menyusun atau menahan pesanan. Tunggu indikator **Online** untuk membayar. Jika halaman sudah tertutup, sambungkan internet untuk membukanya kembali.
+
 ## Contoh pesanan
 
 1. Buka **Kasir** dan cari **Es Kopi Susu**. Pilih ukuran **Besar** dan topping **Boba**. Tambahkan catatan seperti *Gelas kertas*, lalu ketuk **Tambah**.
-2. Di ponsel, ketuk **Pesanan** di bagian bawah. Pilih **Makan di tempat** atau **Bawa pulang**. Periksa jumlah gelas dengan tombol **−** dan **+**.
+2. Di ponsel, ketuk **Pesanan** di bagian bawah. Buka **Lainnya** untuk memilih **Makan di tempat** atau **Bawa pulang** dan mengatur diskon. Periksa jumlah gelas dengan tombol **−** dan **+**.
 3. Masukkan `1000` di **Diskon (Rp)** untuk seluruh pesanan. Pastikan angka pada tombol **Bayar** sesuai dengan perhitungan berikut.
 
 | Rincian satu gelas | Nilai |
@@ -56,6 +65,8 @@ Jika layar menampilkan **Sif Anda aktif**, pilih **Ke kasir**. Kasir hanya melih
 
 ## Terima pembayaran
 
+Pemilik bisa menambahkan gambar QRIS melalui **Pengaturan → Usaha → QRIS statis**. Pindai ulang dan cocokkan nama usaha, lalu muat ulang kasir. Tanpa gambar, gunakan kode cetak usaha.
+
 Pastikan diskon kurang dari subtotal. Ketuk **Bayar**, lalu pilih satu metode.
 
 - **Tunai** — Jika pelanggan menyerahkan Rp50.000, ketik `50000` di **Uang diterima (Rp)**. Periksa kembalian **Rp25.000**, lalu pilih **Selesaikan pembayaran**. Serahkan kembaliannya.
@@ -63,7 +74,7 @@ Pastikan diskon kurang dari subtotal. Ketuk **Bayar**, lalu pilih satu metode.
 
 Setelah muncul **Pembayaran berhasil**, periksa nomor transaksi. Pilih kertas **58 mm** atau **80 mm** lalu **Cetak struk**, atau gunakan **Bagikan via WhatsApp** dengan persetujuan pelanggan. Periksa penerima sebelum mengirim. Untuk cetak ulang, buka **Transaksi**, cari berdasarkan nomor, tanggal, atau metode pembayaran, lalu pilih **Lihat struk**.
 
-> **Koneksi terputus saat membayar?** Jangan menagih pelanggan dua kali. Sambungkan kembali internet. Jika pembayaran masih menunggu, tombol **Coba lagi** mengirim ulang pesanan yang sama. Bila ragu, pilih **Periksa riwayat transaksi** dan cocokkan waktu, jumlah, metode, serta nomor transaksi sebelum memasukkan pesanan baru. Aplikasi tidak menyinkronkan transaksi luring.
+> **Koneksi terputus saat membayar?** Jangan menagih pelanggan dua kali. Sambungkan kembali internet. Pilih **Cek status pembayaran**. Jika server menyatakan transaksi belum tercatat, tombol **Coba lagi** mengirim ulang pesanan yang sama. Bila ragu, pilih **Periksa riwayat transaksi** dan cocokkan waktu, jumlah, metode, serta nomor transaksi sebelum memasukkan pesanan baru. Aplikasi tidak menyinkronkan transaksi luring.
 
 ## Tutup sif
 

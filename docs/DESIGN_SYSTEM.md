@@ -2,7 +2,9 @@
 
 [Beranda proyek](../README.md) · [Tampilan aktual dan alur fitur](FEATURES.md) · [Pengujian](TESTING.md)
 
-Aplikasi menyediakan **tema terang**. Header hijau tua di halaman pelanggan dan panel pendapatan servis merupakan bagian dari tema ini. Belum ada pilihan mode gelap atau aturan yang mengikuti tema gelap sistem.
+Pilih **Ikuti sistem**, **Terang** atau **Gelap** di header. Pilihan awal mengikuti perangkat. Peramban menyimpan pilihan pada origin saat ini dan menyelaraskannya antartab. Jika penyimpanan diblokir, pilihan berlaku selama halaman tetap terbuka. Pengguna perangkat bersama mewarisi pilihan terakhir di perangkat itu.
+
+[Inisialisasi tema](../resources/views/components/theme-init.blade.php) menerapkan palet sebelum tampilan pertama. [Kontrol tema](../resources/views/components/theme.blade.php) menggunakan pilihan native, dan [skrip tema](../resources/js/theme.js) merespons perubahan perangkat dan pilihan pengguna. [Palet gelap](../resources/css/theme.css) memakai latar slate gelap, kartu slate dan warna mint untuk tombol utama. Aturan gelap hanya berlaku di layar. Struk dan nota selalu dicetak dengan latar putih.
 
 ## Sumber antarmuka
 
@@ -11,12 +13,12 @@ Aplikasi menyediakan **tema terang**. Header hijau tua di halaman pelanggan dan 
 | Fondasi | [CSS utama](../resources/css/app.css) memuat Tailwind CSS 4 dan Plus Jakarta Sans Variable dari paket lokal. Gunakan kelas komponen yang sudah ada sebelum menambah aturan global. |
 | Kerangka aplikasi | [Komponen layout](../resources/views/components/layout.blade.php) menyusun navigasi sesuai peran, status usaha dan modul. Gunakan `<x-layout title="…">` untuk halaman internal. Pemeriksaan izin tetap di server. |
 | Identitas | [Merek](../resources/views/components/brand.blade.php) memakai [favicon](../public/favicon.svg). [Ikon](../resources/views/components/icon.blade.php) memanggil Lucide melalui `<x-icon name="…"/>`. Ikon disembunyikan dari pembaca layar. Beri tombol berikon teks atau `aria-label` yang menjelaskan tindakan. |
-| Halaman publik | [Beranda](../resources/views/home.blade.php) punya navigasi dan pratinjau sendiri. Halaman [akun](../resources/views/auth) dan [legal](../resources/views/legal.blade.php) memakai jalur publik pada layout. [Portal servis](../resources/views/tracking/layout.blade.php) memuat CSS saja, kartu satu kolom, identitas toko dan kontak sesuai pengaturan. |
+| Halaman publik | [Beranda](../resources/views/home.blade.php) punya navigasi dan pratinjau sendiri. Halaman [akun](../resources/views/auth) dan [legal](../resources/views/legal.blade.php) memakai jalur publik pada layout. [Portal servis](../resources/views/tracking/layout.blade.php) memuat CSS dan skrip tema, kartu satu kolom, identitas toko dan kontak sesuai pengaturan. |
 | Pengecualian | [Halaman galat](../resources/views/errors/minimal.blade.php) memiliki gaya mandiri agar tetap terbaca saat aset, sesi atau database bermasalah. [Email pemulihan](../resources/views/auth/reset-email.blade.php) memiliki templat tersendiri. |
 
 ## Warna, teks dan komponen
 
-Teks utama memakai `slate-900` di atas latar `slate-50`. Kartu dan kolom isian berwarna putih. Empat nilai emerald berikut didefinisikan ulang dalam `@theme` di CSS utama.
+Pada tema terang, teks utama memakai `slate-900` di atas latar `slate-50`. Kartu dan kolom isian berwarna putih. Empat nilai emerald berikut didefinisikan ulang dalam `@theme` di CSS utama.
 
 | Kelas warna | Nilai | Pemakaian |
 | --- | --- | --- |
@@ -33,10 +35,10 @@ Teks utama memakai `slate-900` di atas latar `slate-50`. Kartu dan kolom isian b
 
 ## Tata letak dan interaksi
 
-1. **Navigasi.** Mulai dari ponsel. Di bawah `lg` (64 rem), menu samping dibuka dengan tombol dan ditutup melalui tombol tutup, latar atau Escape. Pada `lg` ke atas, panel `w-60` tetap terlihat. Area isi dibatasi 1.440 piksel. Pertahankan `aria-current="page"` dan `aria-expanded` sesuai keadaan.
-2. **Kasir.** [Daftar item](../resources/views/sales/pos.blade.php) menampilkan 2, 3, 4 kolom pada ukuran dasar, `sm` dan `md`. Saat [keranjang](../resources/views/sales/cart.blade.php) pindah ke kolom kanan, daftar kembali ke 2 kolom pada `lg`, lalu 3 pada `xl` dan 4 pada `2xl`. Di ponsel, tombol Pesanan menetap di bawah saat keranjang terisi. Dialog [pilihan](../resources/views/sales/options.blade.php) dan [pembayaran](../resources/views/sales/payment.blade.php) memakai elemen `<dialog>`. Hormati penguncian pembayaran yang masih menunggu kepastian.
+1. **Navigasi.** Mulai dari ponsel. Di bawah `lg` (64 rem), menu samping dibuka dengan tombol dan ditutup melalui tombol tutup, latar atau Escape. Di luar kasir pada `lg` ke atas, panel `w-60` tetap terlihat. Area isi dibatasi 1.440 piksel. Pertahankan `aria-current="page"` dan `aria-expanded` sesuai keadaan.
+2. **Kasir.** Menu samping dibuka sesuai kebutuhan di semua ukuran. [Katalog](../resources/views/sales/pos.blade.php) dalam [tata letak terminal](../resources/css/terminal.css) menampilkan 2–6 kolom atau satu kolom pada mode Daftar. Di bawah `lg`, Pesanan dan Bayar tetap terjangkau di bawah. Di layar lebar [keranjang](../resources/views/sales/cart.blade.php) menetap di kanan. Kontrol jumlah berukuran 48 piksel. Gunakan dialog bawaan peramban untuk pilihan dan pembayaran.
 3. **Tabel dan formulir.** Kelas `.table` menjaga teks satu baris. Tempatkan tabel lebar di wadah dengan gulir horizontal, seperti [riwayat transaksi](../resources/views/sales/table.blade.php). Untuk kartu sempit, uji nama panjang dan gunakan `min-w-0`, `wrap-anywhere` atau pemenggalan sesuai konteks. Tampilkan petunjuk saat data kosong dan cara mengatur ulang filter.
-4. **Perilaku.** [Entrypoint JavaScript](../resources/js/app.js) menjalankan Livewire dengan Alpine, memuat logika kasir dan [penawaran servis](../resources/js/repair-quote.js). Gunakan `x-cloak` pada bagian dinamis yang semestinya tersembunyi sebelum inisialisasi. Indikator koneksi memakai status peramban. Pembayaran tetap memerlukan konfirmasi server.
+4. **Perilaku.** [Entrypoint JavaScript](../resources/js/app.js) menjalankan Livewire dengan Alpine, memuat logika kasir dan [penawaran servis](../resources/js/repair-quote.js). Gunakan `x-cloak` pada bagian dinamis yang semestinya tersembunyi sebelum inisialisasi. Indikator koneksi memakai status peramban dan pemeriksaan server. Pembayaran tetap memerlukan konfirmasi server.
 
 ## Cetak dan pemeriksaan visual
 

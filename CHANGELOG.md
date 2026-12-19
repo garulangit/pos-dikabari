@@ -1,5 +1,12 @@
 # Catatan perubahan
 
+## 1.0.2 · Kandidat staging
+
+- Terminal layar penuh, tiga pilihan tampilan, favorit, daftar sering dijual dan pemuatan kartu bertahap.
+- Keranjang dan pembayaran tertunda tersimpan secara lokal, tahan dan lanjutkan pesanan, pemeriksaan perubahan harga serta QRIS statis privat.
+- Tema terang, gelap dan sistem, panduan instalasi, pemberitahuan pembaruan dan halaman offline.
+- Ada satu migrasi. Lihat [panduan rilis 1.0.2](docs/RELEASE-1.0.2.md).
+
 ## 1.0.1 · 18 Desember 2026
 
 Sudah digabungkan ke `main` melalui PR #1 dan terpasang di staging pada 18 Desember 2026. Produksi belum dirilis.

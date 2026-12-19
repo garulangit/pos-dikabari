@@ -4,19 +4,21 @@ Aplikasi kasir web berbahasa Indonesia untuk usaha kuliner, toko, dan bengkel. S
 
 [**Lihat semua layar**](docs/FEATURES.md) · [**Panduan pengguna**](docs/PANDUAN-PENGGUNA.md) · [**Panduan servis**](docs/SERVIS.md) · [**Instalasi lokal**](#instalasi-lokal) · [**Panduan agen**](AGENTS.md) · [**Catatan perubahan**](CHANGELOG.md)
 
+> **Kandidat 1.0.2** memperbarui terminal kasir, draf, QRIS, PWA dan tema. Lihat [migrasi, batas penggunaan offline dan uji penerimaan](docs/RELEASE-1.0.2.md).
+
 > **Versi 1.0.1** sudah berada di `main` (PR #1, 18 Desember 2026) dan berjalan di staging. Runtime PHP 8.6.1, termasuk modul servis per toko yang diaktifkan pemilik. Lihat [perubahan, migrasi dan verifikasi 1.0.1](docs/RELEASE-1.0.1.md). Kesiapan produksi masih memerlukan [verifikasi staging](docs/STAGING-HANDOFF.md), tinjauan dokumen hukum dan persetujuan pemilik.
 
 ## Feature Showcase
 
 ### Kasir dan pembayaran
 
-Buka sif, cari nama atau SKU, lalu pilih varian dan tambahan. Pemindai kode batang dapat dipakai bila mengisi kolom pencarian dan mengirim Enter. Kasir menerima tunai atau QRIS dengan konfirmasi manual. Struk bisa dicetak pada kertas 58 atau 80 mm dan dibagikan melalui WhatsApp.
+Buka sif, cari nama atau SKU, lalu pilih varian dan tambahan. Tandai favorit dengan bintang atau tahan pesanan untuk melayani pelanggan berikutnya. Pemindai kode batang dapat dipakai bila mengisi kolom pencarian dan mengirim Enter. Kasir menerima tunai atau QRIS dengan konfirmasi manual. Struk bisa dicetak pada kertas 58 atau 80 mm dan dibagikan melalui WhatsApp.
 
-![Kasir Kedai Sore dengan katalog bergambar dan pesanan](docs/screenshots/kasir/desktop.webp)
+![Kasir Kedai Sore dengan katalog bergambar dan pesanan](docs/screenshots/kasir/v102-desktop.png)
 
 | 1. Pilih ukuran dan tambahan | 2. Periksa pesanan | 3. Hitung kembalian |
 | --- | --- | --- |
-| ![Varian dan tambahan](docs/screenshots/kasir/pilihan.webp) | ![Keranjang di ponsel](docs/screenshots/kasir/keranjang.webp) | ![Pembayaran tunai](docs/screenshots/kasir/tunai.webp) |
+| ![Varian dan tambahan](docs/screenshots/kasir/v102-pilihan.png) | ![Keranjang di ponsel](docs/screenshots/kasir/v102-keranjang.png) | ![Pembayaran tunai](docs/screenshots/kasir/v102-tunai.png) |
 
 [Ikuti contoh pesanan Rp25.000](docs/PANDUAN-PENGGUNA.md#contoh-pesanan) · [Lihat kondisi koneksi terputus](docs/FEATURES.md#pembayaran-dan-gangguan-koneksi)
 
