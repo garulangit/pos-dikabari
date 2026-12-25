@@ -1,61 +1,22 @@
+import { drafts } from './drafts.js'
+
 const rupiah = new Intl.NumberFormat('id-ID')
 const optional = values => values ?? []
-const signature = line => JSON.stringify([line.product.id, line.servicePrice, line.variant, line.modifiers, line.note])
+const signature = line => JSON.stringify([line.product.id, line.product.key, line.servicePrice, line.variant, line.modifiers, line.note])
 
 window.pos = config => ({
+    ...window.terminal(config),
+    ...drafts(config),
     search: '', category: '', cart: [], cartOpen: false, editing: null, entry: null,
     orderType: 'dine_in', discount: 0, paid: '', method: 'cash', confirmed: false,
     busy: false, pending: null, offline: !navigator.onLine, error: '',
 
     init() {
-        this.storageKey = ['pos', ...config.account, config.shiftId].join(':')
-        try {
-            const saved = JSON.parse(sessionStorage.getItem(this.storageKey))
-            if (saved) {
-                this.cart = saved.cart
-                this.discount = saved.discount
-                this.orderType = saved.orderType
-                this.pending = saved.pending
-                if (this.pending) {
-                    Object.assign(this, saved.payment)
-                    this.error = 'Periksa riwayat sebelum mengulang pembayaran yang sama.'
-                    this.$nextTick(() => this.$refs.pay.showModal())
-                } else {
-                    for (const line of this.cart) {
-                        const current = config.products.find(p => p.id === line.product.id)
-                        if (current?.key === line.product.key) line.product = current
-                        else {
-                            line.stale = true
-                            this.error = 'Katalog berubah. Hapus dan pilih ulang item bertanda sebelum membayar.'
-                        }
-                    }
-                }
-            }
-        } catch {
-            this.error = 'Keranjang tidak dapat dipulihkan. Periksa riwayat transaksi.'
-        }
-        for (const key of ['cart','discount','orderType']) this.$watch(key, () => this.persist())
-    },
-    persist() {
-        try {
-            sessionStorage.setItem(this.storageKey, JSON.stringify({
-                cart:this.cart, discount:this.discount, orderType:this.orderType, pending:this.pending,
-                payment:{method:this.method, paid:this.paid, confirmed:this.confirmed},
-            }))
-        } catch {
-            this.error = 'Penyimpanan perangkat tidak tersedia. Jangan muat ulang saat membayar.'
-        }
+        this.initTerminal()
+        this.initDrafts()
     },
     money(amount) {
         return 'Rp' + rupiah.format(amount)
-    },
-    get categories() {
-        return [...new Set(config.products.map(p => p.category))]
-    },
-    get results() {
-        const term = this.search.toLowerCase().trim()
-        return config.products.filter(p => (!this.category || p.category === this.category) &&
-            [p.name, p.sku, p.barcode, p.kind_label].some(value => value?.toLowerCase().includes(term)))
     },
     get directSale() {
         return this.cart.some(line => line.product.kind !== 'product')
@@ -73,7 +34,7 @@ window.pos = config => ({
         return this.cart.some(line => line.stale)
     },
     get payable() {
-        if (this.stale) return false
+        if (!this.ready || this.stale) return false
         return this.total > 0 && this.total <= 999999999999 &&
             Number.isInteger(this.total) && Number(this.discount) >= 0 &&
             (this.method === 'cash' ? Number.isInteger(this.paid) && this.paid >= this.total : this.confirmed)
@@ -100,15 +61,9 @@ window.pos = config => ({
         return p.stock - (p.reserved || 0) - this.cart.reduce((n, line, i) =>
             n + (i !== except && line.product.id === p.id ? line.quantity : 0), 0)
     },
-    scan() {
-        const match = this.results.find(p => p.barcode === this.search.trim() || p.sku === this.search.trim())
-            ?? (this.results.length === 1 ? this.results[0] : null)
-        if (match && this.remaining(match) > 0) {
-            this.choose(match)
-            this.search = ''
-        }
-    },
     choose(product, index = null) {
+        if (!this.ready || this.busy || this.pending) return
+        if (this.cart[index]?.stale) return this.reviewChanges()
         this.error = ''
         this.editing = index
         this.entry = index === null
@@ -156,21 +111,32 @@ window.pos = config => ({
         if (!this.count) this.clearCart()
     },
     clearCart() {
+        this.restoredLabel = ''
         this.cart = []
         this.cartOpen = false
         this.discount = 0
         this.error = ''
     },
     payment() {
+        if (!this.ready || this.pending || this.busy || !this.count || this.stale || this.offline) return
         this.paid = ''
         this.confirmed = false
         this.error = ''
         this.method = 'cash'
         this.$refs.pay.showModal()
-        this.$nextTick(() => this.$refs.tender.focus())
+        if (matchMedia('(pointer: fine)').matches) this.$nextTick(() => this.$refs.tender?.focus())
+    },
+    async receipt(url) {
+        const path = new URL(url, location.href).pathname
+        if (!/\/sales\/\d+$/.test(path)) throw new Error('Invalid receipt')
+        // Clear this order only after a verified response. Preserve held orders.
+        // A stale tab cannot clear a newer draft, but may still show its receipt.
+        await this.persist({ held: this.held })
+        this.ready = false
+        location.replace(path)
     },
     async checkPayment() {
-        if (!this.pending || this.busy) return
+        if (!this.pending || this.busy || this.offline) return
         this.busy = true
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 10000)
@@ -179,13 +145,14 @@ window.pos = config => ({
             const response = await fetch(config.endpoint + '/status/' + encodeURIComponent(key), {
                 signal: controller.signal, headers: { Accept: 'application/json' },
             })
+            if ([401, 403, 419].includes(response.status)) this.sessionExpired = true
             if (!response.ok) throw new Error()
             const {receipt} = await response.json()
-            if (receipt) {
-                try { sessionStorage.removeItem(this.storageKey) } catch {}
-                location.replace(receipt)
+            if (typeof receipt === 'string' && receipt) {
+                await this.receipt(receipt)
                 return
             }
+            if (receipt !== null) throw new Error('Invalid status')
             this.error = 'Transaksi belum tercatat. Coba lagi dengan pesanan ini tanpa menerima uang lagi.'
         } catch {
             this.error = 'Belum dapat memeriksa transaksi. Cek koneksi dan riwayat sebelum mencoba lagi.'
@@ -199,7 +166,7 @@ window.pos = config => ({
         this.busy = true
         this.error = ''
         // Keep the exact same request (including key) for ambiguous network failures.
-        this.rechecking = Boolean(this.pending)
+        const rechecking = Boolean(this.pending)
         this.pending ??= JSON.stringify({
             idempotency_key: config.uuid, shift_id: config.shiftId, order_type: this.directSale ? 'takeaway' : this.orderType,
             discount: Number(this.discount || 0), payment_method: this.method,
@@ -210,7 +177,11 @@ window.pos = config => ({
                 quantity: line.quantity, note: line.note, modifiers: line.modifiers, service_price: line.servicePrice,
             })),
         })
-        this.persist()
+        // Never send a payment until its exact replay body is durable.
+        if (!(await this.persist())) {
+            this.busy = false
+            return
+        }
         const controller = new AbortController()
         const timeout = setTimeout(() => controller.abort(), 20000)
         try {
@@ -219,7 +190,8 @@ window.pos = config => ({
                 headers: { 'X-CSRF-TOKEN': config.token, Accept: 'application/json', 'Content-Type': 'application/json' },
             })
             if ([401, 403, 419].includes(response.status)) {
-                if (!this.rechecking) this.pending = null
+                if (!rechecking) this.pending = null
+                this.sessionExpired = true
                 this.error = 'Akses berakhir. Masuk kembali dan cek riwayat transaksi sebelum mengulang.'
             } else if (response.status === 422) {
                 const result = await response.json()
@@ -229,8 +201,7 @@ window.pos = config => ({
                 if (!response.ok) throw new Error()
                 const result = await response.json()
                 if (!result.receipt) throw new Error()
-                try { sessionStorage.removeItem(this.storageKey) } catch {}
-                window.location.replace(new URL(result.receipt, location.href).pathname)
+                await this.receipt(result.receipt)
                 return
             }
         } catch {
@@ -238,7 +209,7 @@ window.pos = config => ({
         } finally {
             clearTimeout(timeout)
         }
-        this.persist()
+        await this.persist()
         this.busy = false
     },
 })

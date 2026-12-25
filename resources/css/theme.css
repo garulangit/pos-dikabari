@@ -1,0 +1,63 @@
+.theme-picker [data-preference-icon] { display: none; }
+[data-preference="system"] [data-preference-icon="system"],
+[data-preference="light"] [data-preference-icon="light"],
+[data-preference="dark"] [data-preference-icon="dark"] { display: inline-flex; }
+
+/* Keep dark surfaces confined to the screen. Receipts always print on white. */
+@media screen {
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+        --color-white: #1e293b;
+        --color-slate-50: #0f172a;
+        --color-slate-100: #28364b;
+        --color-slate-200: #3b4b62;
+        --color-slate-300: #61738b;
+        --color-slate-400: #98abc2;
+        --color-slate-500: #adbed2;
+        --color-slate-600: #cbd5e1;
+        --color-slate-700: #e2e8f0;
+        --color-slate-800: #edf2f7;
+        --color-slate-900: #f1f5f9;
+        --color-emerald-50: #103936;
+        --color-emerald-100: #10463e;
+        --color-emerald-200: #24705e;
+        --color-emerald-600: #34d399;
+        --color-rose-50: #451d30;
+        --color-rose-200: #9e4165;
+        --color-amber-50: #422f19;
+        --color-amber-100: #543911;
+        --color-amber-200: #96672d;
+        --color-indigo-50: #272652;
+        --color-red-50: #4a1d29;
+        --color-sky-50: #0d364d;
+    }
+
+    /* Separate shared Tailwind hues used for both type and solid fills. */
+    [data-theme="dark"] {
+        & .home-glow { background: linear-gradient(#0d292b, #1e293b); }
+        & .bg-slate-900 { background-color: #0b1323; }
+        & .text-slate-950, & .hover\:text-slate-950:hover { color: #f8fafc; }
+        & :is(.text-white,.btn-danger) { color: #fff; }
+        & :is(.text-emerald-50,.text-emerald-100,.text-emerald-200) { color: #a7f3d0; }
+        & .hover\:text-emerald-700:hover,
+        & .file\:text-emerald-700::file-selector-button,
+        & .has-checked\:text-emerald-800:has(:checked),
+        & :is(.text-emerald-700,.text-emerald-800,.text-emerald-900,.text-emerald-950) { color: #6ee7b7; }
+        & :is(.text-amber-600,.text-amber-700,.text-amber-800,.text-amber-900,.text-amber-950) { color: #fcd58a; }
+        & .hover\:text-rose-700:hover,
+        & :is(.text-rose-700,.text-rose-800,.text-red-700,.text-red-800) { color: #fda4af; }
+        & :is(.text-sky-700,.text-sky-800) { color: #7dd3fc; }
+        & .text-indigo-700 { color: #c4b5fd; }
+        & .btn {
+            color: #042f2e;
+            background-color: #34d399;
+            &:hover { background-color: #6ee7b7; }
+        }
+        & :is(input[type="checkbox"],input[type="radio"]) { accent-color: #34d399; }
+        & #ticket-receipt { background-color: white; color: black; }
+    }
+}
+
+@media print {
+    html, body, #receipt, #ticket-receipt { color: black; background: white; color-scheme: light; }
+}

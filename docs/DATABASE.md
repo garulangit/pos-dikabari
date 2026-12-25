@@ -12,7 +12,7 @@
 
 ## Urutan migrasi
 
-Sumber skema adalah [sembilan migrasi](../database/migrations). Laravel juga membuat tabel `migrations` untuk mencatat batch. Pada database SQLite baru ada 22 tabel termasuk `migrations`, di luar tabel internal SQLite.
+Sumber skema adalah [sebelas migrasi](../database/migrations). Laravel juga membuat tabel `migrations` untuk mencatat batch. Pada database SQLite baru ada 22 tabel termasuk `migrations`, di luar tabel internal SQLite.
 
 | Urutan | Migrasi | Isi dan batasan |
 | --- | --- | --- |
@@ -25,6 +25,8 @@ Sumber skema adalah [sembilan migrasi](../database/migrations). Laravel juga mem
 | 7 | [Konfigurasi servis](../database/migrations/2026_02_01_000002_add_repair_settings.php) | Menambah pengaturan servis pada `merchants` dan tabel `repair_technicians`. Modul nonaktif secara bawaan. Label, jenis barang dan kolom tambahan disimpan sebagai JSON. |
 | 8 | [Pelanggan dan tiket](../database/migrations/2026_02_01_000003_create_repair_tickets.php) | `repair_customers`, `repair_tickets`, `repair_events`, `repair_quote_history`. Penawaran terbaru berada di tiket. Versi yang diganti disimpan per tiket dan versi tanpa menyertakan token persetujuan. |
 | 9 | [Uang muka](../database/migrations/2026_02_01_000004_create_repair_deposits.php) | Menambah `repair_reference`, `deposit`, `deposit_method` pada `sales`. Tabel `repair_deposits` menghubungkan tiket, penerima, sif, pelunasan dan pengembalian bila ada. |
+| 10 | [Pendaftaran](../database/migrations/2026_12_18_000001_registration.php) | Username unik, email opsional, persetujuan usaha dan batas diskon kasir. |
+| 11 | [QRIS](../database/migrations/2026_12_19_000001_add_qris_image_to_merchants.php) | Menambah jalur privat opsional `merchants.qris_image`. |
 
 ## Relasi yang harus dipertahankan
 
@@ -37,7 +39,7 @@ Sumber skema adalah [sembilan migrasi](../database/migrations). Laravel juga mem
 
 ## Berkas dan volume
 
-[Disk lokal privat](../config/filesystems.php) berakar di `storage/app/private` dengan penyajian langsung dinonaktifkan. [MerchantImage](../app/Services/MerchantImage.php) menyimpan JPEG di `products/{merchant_id}/`, `logos/{merchant_id}/` atau `repairs/{merchant_id}/`. Kolom `products.image`, `merchants.logo` dan `repair_tickets.photo` menyimpan jalur relatif. Perubahan berkas berada di luar transaksi SQL. Saat memulihkan data, cocokkan referensi database dengan isi unggahan.
+[Disk lokal privat](../config/filesystems.php) berakar di `storage/app/private` dengan penyajian langsung dinonaktifkan. [MerchantImage](../app/Services/MerchantImage.php) menyimpan JPEG di `products/{merchant_id}/`, `logos/{merchant_id}/` atau `repairs/{merchant_id}/`. Kolom `products.image`, `merchants.logo` dan `repair_tickets.photo` menyimpan jalur relatif. Gambar QRIS disimpan sebagai PNG di `qris/{merchant_id}/`. Pratinjau produk di `thumbnails/products/{merchant_id}/` dapat dibuat ulang dari gambar utama. Perubahan berkas berada di luar transaksi SQL. Saat memulihkan data, cocokkan referensi database dengan isi unggahan.
 
 Compose memasang volume `uploads` di `/var/www/html/storage/app/private`. Sesi dan cache berkas berada di luar kedua volume aplikasi sehingga penggantian kontainer dapat mengakhiri sesi dan mengosongkan penghitung pembatasan akses. Jangan membagikan volume antarlingkungan.
 

@@ -2,9 +2,9 @@ FROM php:8.6.1-apache-bookworm AS php-base
 RUN set -eux; \
     sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources; \
     apt-get update; \
-    apt-get install -y --no-install-recommends libjpeg62-turbo-dev libonig-dev libpng-dev libwebp-dev sqlite3 unzip; \
+    apt-get install -y --no-install-recommends libjpeg62-turbo-dev libonig-dev libpng-dev libwebp-dev libpq-dev sqlite3 unzip; \
     docker-php-ext-configure gd --with-jpeg --with-webp; \
-    docker-php-ext-install -j2 gd mbstring; \
+    docker-php-ext-install -j2 gd mbstring pdo_pgsql; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /var/www/html
 

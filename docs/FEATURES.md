@@ -228,7 +228,7 @@ Pilih varian dan tambahan jika tersedia. Ubah jumlah atau catatan, pilih **Makan
 <details>
 <summary>Validasi diskon, harga jasa dan transaksi langsung</summary>
 
-Diskon harus lebih kecil dari subtotal. Keranjang yang berisi jasa atau suku cadang memakai label **Transaksi langsung**. Kasir dapat mengubah harga per unit untuk jasa yang ditandai fleksibel dalam katalog. Penjualan langsung ini tidak membuka tiket servis.
+Pada [versi 1.0.2](RELEASE-1.0.2.md), diskon dan jenis pesanan tersedia di **Lainnya**. Gambar di bagian ini menunjukkan versi sebelumnya. Diskon harus lebih kecil dari subtotal. Keranjang yang berisi jasa atau suku cadang memakai label **Transaksi langsung**. Kasir dapat mengubah harga per unit untuk jasa yang ditandai fleksibel dalam katalog. Penjualan langsung ini tidak membuka tiket servis.
 
 | Diskon sebesar subtotal | Harga jasa per unit | Keranjang dengan jasa |
 | --- | --- | --- |
@@ -249,7 +249,7 @@ Untuk tunai, masukkan nominal yang diterima dan lihat kembalian. Untuk QRIS, per
 <details>
 <summary>Ketika koneksi terputus sebelum atau sesudah pembayaran dikirim</summary>
 
-**Jangan terima pembayaran kedua.** Saat luring, penyelesaian diblokir. Jika status belum diketahui, periksa riwayat atau pilih **Coba lagi** dari dialog yang sama. Dalam pengujian lokal, respons sengaja diputus setelah server mencatat penjualan. Pengulangan dengan kunci yang sama membuka struk semula dan jumlah transaksi tetap satu.
+**Jangan terima pembayaran kedua.** Saat luring, penyelesaian diblokir. Jika status belum diketahui, pilih **Cek status pembayaran** dan periksa riwayat. Bila transaksi belum tercatat, pilih **Coba lagi** dari dialog yang sama. Dalam pengujian lokal, respons sengaja diputus setelah server mencatat penjualan. Pengulangan dengan kunci yang sama membuka struk semula dan jumlah transaksi tetap satu.
 
 | Sebelum dikirim | Respons hilang setelah disimpan |
 | --- | --- |

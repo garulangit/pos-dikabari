@@ -14,3 +14,4 @@
         <button class="btn w-full sm:w-auto" type="submit">Ubah kata sandi</button>
     </form>
 </section>
+<div class="max-w-xl"><x-pwa-install /></div>

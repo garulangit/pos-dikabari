@@ -68,7 +68,9 @@ class ProductController extends Controller
         abort_if($request->user()->role === 'cashier' && (! $product->active || ! $product->available || $product->archived_at), 404);
         abort_unless($product->image && str_starts_with($product->image, "products/{$product->merchant_id}/") && Storage::disk('local')->exists($product->image), 404);
 
-        return Storage::disk('local')->response($product->image, 'produk.jpg', [
+        $path = $request->boolean('thumbnail') ? MerchantImage::thumbnail($product->image) : $product->image;
+
+        return Storage::disk('local')->response($path, 'produk.jpg', [
             'Cache-Control' => 'private, no-store',
             'Content-Type' => 'image/jpeg',
             'X-Content-Type-Options' => 'nosniff',
@@ -172,7 +174,7 @@ class ProductController extends Controller
             throw $e;
         }
         if ($obsolete && str_starts_with($obsolete, "products/{$merchantId}/")) {
-            Storage::disk('local')->delete($obsolete);
+            Storage::disk('local')->delete([$obsolete, 'thumbnails/'.$obsolete]);
         }
 
         return to_route('products.index')->with('success', 'Item berhasil disimpan.');

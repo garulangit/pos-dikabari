@@ -1,4 +1,6 @@
 import { Livewire } from '../../vendor/livewire/livewire/dist/livewire.esm'
+import './pwa.js'
+import './terminal.js'
 import './pos.js'
 import './repair-quote.js'
 
@@ -24,9 +26,6 @@ document.addEventListener('submit', event => {
         notice.remove()
     }, 15000)
 })
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {})
-}
 // Don't display another account's cached screen on history navigation.
 window.addEventListener('pageshow', event => {
     if (event.persisted) window.location.reload()

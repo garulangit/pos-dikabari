@@ -6,8 +6,8 @@ Dokumen ini merangkum temuan pada [basis audit](PROJECT_CONTEXT.md#ruang-lingkup
 
 | Kategori | Kondisi yang dapat dibuktikan |
 | --- | --- |
-| Diimplementasikan | Kasir, katalog, stok, sif, laporan, pengaturan usaha, akun, langganan manual, servis opsional dan portal pelanggan tersedia di cabang servis. Periksa [cakupan tes](TESTING.md) untuk batas verifikasi. |
-| Eksperimental | Tidak ditemukan fitur dengan penanda eksperimental resmi. Servis memakai sakelar per toko dan berada di cabang fitur. |
+| Diimplementasikan | Kasir, katalog, stok, sif, laporan, pengaturan usaha, akun, langganan manual, servis opsional dan portal pelanggan tersedia di main. [1.0.2](RELEASE-1.0.2.md) menambah draf kasir, tema dan bantuan saat offline di cabang fitur. Periksa [cakupan tes](TESTING.md) untuk batas verifikasi. |
+| Eksperimental | Tidak ditemukan fitur dengan penanda eksperimental resmi. Servis memakai sakelar per toko. |
 | Deprecated | Tidak ditemukan pemberitahuan penghentian fitur produk. Galeri lama telah dikonsolidasikan ke [FEATURES.md](FEATURES.md). |
 | Direncanakan untuk verifikasi | [Serah terima staging](STAGING-HANDOFF.md) menyediakan daftar pemeriksaan sebelum keputusan rilis. Hasil di server tujuan dan tanggal rilis belum dikonfirmasi. |
 
@@ -25,9 +25,9 @@ Dokumen ini merangkum temuan pada [basis audit](PROJECT_CONTEXT.md#ruang-lingkup
 
 - **Tautan privat.** Token pelacakan tidak memiliki waktu kedaluwarsa tersendiri. Tautan penawaran berlaku tiga hari dan dapat gugur lebih awal. Simulasi pemulihan perlu memeriksa apakah tautan atau keputusan lama kembali berlaku. Rujuk [keamanan portal](SECURITY.md#pelacakan-pelanggan).
 - **Isolasi data.** Cakupan usaha pada Eloquent dipanggil eksplisit. Setiap tambahan endpoint memerlukan uji lintas usaha. [Kebijakan CSP](../app/Http/Middleware/WebPolicy.php) masih mengizinkan `unsafe-eval` dan `unsafe-inline` pada direktif terkait. Uji perubahan kebijakan terhadap Alpine, Livewire dan cetak.
-- **Koneksi dan pembayaran.** Cache PWA terbatas pada aset statis. Percobaan ulang pembayaran kasir bergantung pada data di memori halaman. Periksa riwayat setelah memuat ulang. QRIS dan pengembalian dana perlu rekonsiliasi eksternal oleh petugas.
+- **Koneksi dan pembayaran.** Cache PWA terbatas pada aset statis. Draf dan permintaan pembayaran yang belum pasti disimpan terenkripsi di perangkat pada 1.0.2. Finalisasi tetap memerlukan server. Periksa riwayat setelah memuat ulang. QRIS dan pengembalian dana perlu rekonsiliasi eksternal oleh petugas.
 - **Kapasitas dan ketersediaan.** SQLite WAL mengizinkan satu penulis pada satu waktu. [Pemeriksaan kesehatan](../app/Providers/AppServiceProvider.php) hanya menyentuh sebagian skema. Belum ada angka kapasitas produksi yang terverifikasi. Ukur latensi penulisan, kunci dan pertumbuhan unggahan sebelum mengubah arsitektur.
 
 ## Opsi yang belum disepakati
 
-Akun teknisi terpisah, notifikasi otomatis, transaksi offline, tema gelap dan integrasi pembayaran otomatis belum diimplementasikan. Menjalankan aplikasi langsung di Cloudflare Workers juga memerlukan rancangan runtime, penyimpanan, sesi dan transaksi yang berbeda dari [paket PHP saat ini](DEPLOYMENT.md). Usulan tersebut belum memiliki komitmen atau jadwal.
+Akun teknisi terpisah, notifikasi otomatis, finalisasi transaksi offline dan integrasi pembayaran otomatis belum diimplementasikan. Menjalankan aplikasi langsung di Cloudflare Workers juga memerlukan rancangan runtime, penyimpanan, sesi dan transaksi yang berbeda dari [paket PHP saat ini](DEPLOYMENT.md). Usulan tersebut belum memiliki komitmen atau jadwal.

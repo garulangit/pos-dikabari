@@ -132,10 +132,13 @@ class CatalogTest extends TestCase
         $url = route('products.image', $product->id);
         $this->actingAs(User::factory()->create(['merchant_id' => $owner->merchant_id, 'role' => 'cashier']))
             ->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $thumb = $this->get($url.'?thumbnail=1')->assertOk()->streamedContent();
+        $this->assertSame([320, 80], array_slice(getimagesizefromstring($thumb), 0, 2));
         $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
+        $this->get($url.'?thumbnail=1')->assertNotFound();
         $this->actingAs($owner)->put(route('products.update', $product->id), $this->payload() + ['remove_image' => 1])
             ->assertRedirect(route('products.index'));
-        Storage::disk('local')->assertMissing($path);
+        Storage::disk('local')->assertMissing([$path, 'thumbnails/'.$path]);
         $this->get($url)->assertNotFound();
     }
 

@@ -20,6 +20,8 @@ Jika Chromium sudah tersedia, gunakan `export CHROMIUM_PATH=/usr/bin/chromium` d
 ```sh
 npm run test:browser
 npm run test:repairs
+npm run test:pwa
+npm run test:drafts
 composer audit --locked
 npm audit --audit-level=high
 ```
@@ -42,6 +44,8 @@ Semua kelas berikut berada di [tests/Feature](../tests/Feature). Untuk perubahan
 | Keuangan servis | `RepairPaymentsTest` | Uang muka lintas sif, kombinasi metode, nilai lunas, stok, pengembalian dan kegagalan atomik. |
 
 - [Playwright kasir](../tests/browser.mjs) menguji lebar 390, 768 dan 1.366 piksel. Kasir memilih varian dan tambahan, memberi diskon, menerima tunai atau QRIS, lalu memeriksa struk dengan emulasi cetak. Pemilik masuk dalam sesi berbeda, menghitung perpanjangan melalui Livewire dan mengembalikan dana. Skrip memeriksa lebar halaman, galat peramban, foto privat dan isi cache PWA. Simulasi luring mengirim peristiwa `offline` dan `online` untuk menguji tombol bayar.
+- Tes kasir juga memeriksa tema, pemindaian di antara 500 produk tambahan, perubahan harga, pemulihan draf, penolakan diskon, QR fiktif yang dapat dibaca, dan respons pembayaran hilang diikuti muat ulang.
+- [PWA](../tests/pwa.mjs) menguji manifest, simulasi pemasangan dan pembaruan, server terputus dan navigasi offline. [Penyimpanan](../tests/draft-store.mjs) menguji enkripsi draf, konflik revisi, pemulihan dan pemisahan cakupan.
 - [Playwright servis](../tests/repair-browser.mjs) memakai sesi toko dan pelanggan pada lebar 390 dan 1.366 piksel. Skrip memeriksa QR hasil render dengan `jsQR`, membandingkan pencarian manual dengan tautan pelacakan, lalu menguji persetujuan, pembayaran dan serah terima. Untuk tiket Rp350.000, uang muka Rp100.000 menyisakan Rp250.000. Skrip memeriksa garansi, sisa empat suku cadang dan saldo sif Rp400.000 termasuk modal awal Rp50.000.
 
 ## Kontainer dan CI

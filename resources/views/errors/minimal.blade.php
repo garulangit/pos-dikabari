@@ -26,6 +26,7 @@
     <meta name="theme-color" content="#007855">
     <title>{{ $heading }} · DIKABARI POS</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <x-theme-init minimal />
     <style>
         * { box-sizing: border-box }
         body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; margin: 0; padding: 1rem; color: #0f172a; background: #f8fafc; font: 1rem/1.6 system-ui, sans-serif }
@@ -37,6 +38,12 @@
         a { display: inline-block; background: #006f52; color: white; font-size: .9rem; font-weight: 700; border-radius: .75rem; padding: .75rem 1.25rem; text-decoration: none }
         a:hover { background: #07583f }
         a:focus-visible { outline: 3px solid #058461; outline-offset: 3px }
+        @media screen {
+            [data-theme="dark"] body { color: #f1f5f9; background: #0f172a }
+            [data-theme="dark"] main { background: #1e293b; border-color: #334155 }
+            [data-theme="dark"] :is(header,small) { color: #34d399 }
+            [data-theme="dark"] p { color: #cbd5e1 }
+        }
     </style>
 </head>
 <body>
